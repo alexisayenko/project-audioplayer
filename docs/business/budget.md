@@ -10,9 +10,9 @@ One-time costs. Add a row per receipt as it lands.
 
 | Date | Vendor | Item | Amount | Receipt |
 | --- | --- | --- | --- | --- |
+| 2026-10-14 | Spaceship | `electrophone.cc`, first year | €2.80 | Private project-meta repo |
 
-**Totals to date**: [TODO: sum + currency once expenses land,
-optional FX note if mixing currencies].
+**Totals to date**: €2.80.
 
 ## Recurring obligations
 
@@ -25,6 +25,5 @@ each cycle renews.
 
 ## Notes
 
-- [TODO: anything notable about pricing — promotional rates vs
-  list, FX assumptions, auto-renew settings, vendor
-  consolidation plans. Populate as expenses appear.]
+- Domain amounts above are first-year prices from Spaceship receipts;
+  renewal prices differ.
