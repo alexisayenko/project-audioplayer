@@ -6,7 +6,8 @@ Read-only baseline taken before the refactoring and architecture pass, so the re
 
 - Setup: SonarCloud, organisation `alexisayenko`, project `alexisayenko_project-audioplayer` (public). **Automatic Analysis** runs on every push to `main`; there is no `sonar-project.properties`, no CI workflow, no scanner in the repo ([ci-cd.md](ci-cd.md#this-project-audioplayer)). 150 analyses so far.
 - Snapshot: analysis of 2026-10-24 09:05 UTC, revision `c61777b` = `origin/main` HEAD at the time. Read from the public SonarCloud web API (`/api/measures`, `/api/issues/search`, `/api/hotspots/search`, `/api/duplications`), anonymous.
-- No new scan was started: a scanner run would clash with Automatic Analysis, and the stored `SONAR_TOKEN` (`~/.config/sonar/token.env`) is rejected by `/api/authentication/validate` (`valid: false`, expired or revoked). A new token is the owner's step (sonarcloud.io, My Account, Security). Public reads do not need it; writes (marking issues won't-fix) do.
+- No new scan was started: a scanner run would clash with Automatic Analysis, and the `SONAR_TOKEN` then stored in `~/.config/sonar/token.env` was rejected by `/api/authentication/validate` (`valid: false`, expired or revoked). Public reads do not need a token; writes (marking issues won't-fix) do.
+- Update 2026-11-29: the owner generated a new token, stored as `SONAR_TOKEN` in `~/.config/sonarcloud/token.env` (mode 600); it validates and can read a project component. The old file `~/.config/sonar/token.env` was removed.
 - Coverage: none imported (Automatic Analysis cannot read coverage reports). The "server about 99%, web about 96%" figures in the docs are manual measurements and are not in Sonar.
 - Scope caveat: Automatic Analysis uses default scope. `server/tests`, `*.test.mjs`, and the big `server/data/*.json` files are counted as source; `web/dist/*.js` (generated bundle) is not (only `web/dist/manifest.json` shows up). This inflates lines of code and the issue count.
 
@@ -22,13 +23,13 @@ The numbers in this document are the "before" values, taken with Sonar's default
 
 ### Owner steps in the SonarCloud UI
 
-No token is available (the stored one is expired), so these are manual. All under the project `alexisayenko_project-audioplayer` at sonarcloud.io.
+These are manual UI steps (written 2026-10-24, when the stored token was rejected). All under the project `alexisayenko_project-audioplayer` at sonarcloud.io.
 
 1. **New Code period.** Administration > New Code. Choose "Specific analysis" and pick the 2026-10-24 baseline analysis of `c61777b`, so the existing debt is not new code. If the list is awkward, "Number of days" with 30 is the fallback ("Reference branch" does not apply with one branch; "Previous version" stays unset because the project has no version). After this, `new_reliability_rating` and `new_security_rating` rate only code written after the baseline, and the gate can go green.
 2. **Quality gate.** Administration > Quality Gate: keep "Sonar way" (the default), no change.
 3. **Scope fallback (only if needed).** Administration > Analysis Scope: paste the exclusions from `.sonarcloud.properties` there if the first analysis ignored the file.
 4. **False positives.** For each issue judged not real, open it > Resolve as "False positive" or "Won't fix" with a comment. The candidates are listed in the section "Vulnerability review 2026-10-24" of this document, or in `docs/tech/sonar-vulnerability-review.md`, whichever exists on `main` (the CLI scripts reading `sys.argv`: `pythonsecurity:S8705` and `S8707`; the non-security `random` in `web/js/play-recorder.js`; `PATH` in `scripts/build-web.mjs`). Marking issues needs a logged-in account with project administration; no token is required for that.
-5. **Token (optional).** My Account > Security > Generate Tokens, only if scripted writes or a CI scan is wanted; store it in `~/.config/sonar/token.env`, `chmod 600`. Not needed for this scope change.
+5. **Token (optional).** My Account > Security > Generate Tokens, only if scripted writes or a CI scan is wanted; store it as `SONAR_TOKEN` in `~/.config/sonarcloud/token.env`, `chmod 600`. Not needed for this scope change.
 
 ## Headline
 
