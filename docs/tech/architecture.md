@@ -65,7 +65,7 @@ Or run `scripts/deploy.sh` (same command, then prints the deployed revision and 
 Full runbook (paths, backup, rollback, verification): [deploy.md](deploy.md). The script runs `git pull --ff-only`, `pip install`, restarts the
 service and checks `/health`.
 
-### Startup sequence (task-0071, CV1; built, not deployed)
+### Startup sequence (task-0071, CV1; deployed)
 
 `_startup` (`server/app/main.py`) does only the cheap checks (`legal.check_startup`, `genre_vocab.check`) and starts a background worker (`server/app/readiness.py`), so uvicorn accepts connections at once. The worker runs, in this order: git recovery (`deps.SYNC.recover_on_startup()`, when a data repo is configured), `migrate_model2`, `migrate_model3`, `migrate_tags`, `migrate_removals`, `migrate_renames`, `migrate_retired`, `migrate_version_norm`, `migrate_sources`, `features.record_startup`. The module-level `readiness` object (`idle` -> `starting` -> `ready` | `failed`, `overdue` after the cap) is thread-safe and holds the current step. An outermost ASGI middleware answers 503 `starting` for every request except the allow-list (`/health`, `/robots.txt`, `/legal`, the page and its static files), so no route touches user data while a migration rewrites it; `/health` reports `ready` and `startup`. A failing step is logged and skipped, a worker crash or the `AUDIO_STARTUP_MAX_S` cap releases the gate. Details: API-188, [deploy.md](deploy.md#restart).
 
@@ -94,7 +94,7 @@ via a local name -> mount path/host config outside the repo; songs hold
 relative audio file names only (replaces `AUDIO_DOWNLOAD_DIR`). Each save costs a push
 (~1-2 s). The server never uses `C:\Alex\data-storage` on the PC.
 
-Built, not deployed (ADR-0026, task-0021): data flow is clients -> server API -> files on disk; the server commits each save locally and never talks to GitHub inside a request, and a systemd timer (`audioplayer-gitsync`, every minute) only pushes (single writer; pull only at server startup). Web and iOS never talk to GitHub. The paragraph above describes the `GIT_SYNC_MODE=request` rollback path.
+Deployed (ADR-0026, task-0021): data flow is clients -> server API -> files on disk; the server commits each save locally and never talks to GitHub inside a request, and a systemd timer (`audioplayer-gitsync`, every minute) only pushes (single writer; pull only at server startup). Web and iOS never talk to GitHub. The paragraph above describes the `GIT_SYNC_MODE=request` rollback path.
 
 ## Server (`server/`)
 

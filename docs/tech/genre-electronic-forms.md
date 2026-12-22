@@ -52,7 +52,7 @@ Not forms: `synthpop` (decision CC1: parents Pop and new wave; `related` disco; 
 | bleep | | 2 | clear | |
 | new beat | | 2 | judgement | Belgian precursor |
 | lento violento | | 2 | unsure | slow hard techno variant |
-| hardcore techno | | 2 | clear | renamed from hardcore (AX1, implemented, not deployed); bare `hardcore` is a modifier, no synonym |
+| hardcore techno | | 2 | clear | renamed from hardcore (AX1, implemented, deployed); bare `hardcore` is a modifier, no synonym |
 | breakcore, doomcore, gabber, happy hardcore, jumpstyle, makina, speedcore | | 3 | clear | children of hardcore techno |
 | hardstyle | hardcore techno, trance | 2 | clear | |
 | tech trance | trance | 2 | clear | |

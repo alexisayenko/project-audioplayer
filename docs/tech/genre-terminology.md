@@ -125,11 +125,11 @@ All owner decisions of 2026-10-20 (the full list with letter ids is at the end).
 - **Level 1 forms of Electronic (CB1).** house, techno, trance, drum and bass (separate from breakbeat), breakbeat, ambient, eurodance, synthwave, experimental; each is the genre itself, like Rock. `industrial` is a modifier of kind sound, not a node. uk garage is proposed (CG, open).
 - **Groups.** Electronic, EDM (a purpose set: electronic dance music), Latin and World are groups, never assigned to a song. Electronic is not a genre.
 - **`electronic` is ignored as suggestion evidence (CZ).** A source that names `electronic` or another name of the group Others is never a suggestion, never agreement, never a source group and never unlocks a genre (TAG-112).
-- **Step 1 of the Others plan (2026-10-20).** "Move dnb, trance, synthwave, techno, house, synthpop, disco out of Others": house, techno, trance, drum and bass and synthwave became level 1 forms; synthpop lost the parent Others (parents Pop and new wave, level 2, still not level 1); disco lost the parent Others (parent Funk / Soul, level 2). Built, not deployed; details and numbers in [task-0066](../tasks/task-0066.md), rule GEN-084.
+- **Step 1 of the Others plan (2026-10-20).** "Move dnb, trance, synthwave, techno, house, synthpop, disco out of Others": house, techno, trance, drum and bass and synthwave became level 1 forms; synthpop lost the parent Others (parents Pop and new wave, level 2, still not level 1); disco lost the parent Others (parent Funk / Soul, level 2). Deployed; details and numbers in [task-0066](../tasks/task-0066.md), rule GEN-084.
 - **synthpop (CC1, CD1).** Not level 1: parents Pop and new wave (Rock), `related` disco, electronic by medium. Synonyms `techno-pop` and `technopop`.
 - **jungle (BZ1).** Parents breakbeat and drum and bass, `related` reggae.
 - **bass music (CA).** Not a form: it names a sound, so its genres are redistributed (proposal in the mapping doc, pending as CG).
-- **AX1. Hardcore rename.** The Electronic node `hardcore` is now `hardcore techno` (rule 3), no synonym `hardcore`; `happy hardcore` sits under it; `hardcore` is a `sound` modifier. Stored song tags are migrated at start (TAG-110). Implemented, not deployed.
+- **AX1. Hardcore rename.** The Electronic node `hardcore` is now `hardcore techno` (rule 3), no synonym `hardcore`; `happy hardcore` sits under it; `hardcore` is a `sound` modifier. Stored song tags are migrated at start (TAG-110). Implemented, deployed.
 - **epic** is removed as a genre (a descriptor, like lo-fi).
 - **Modifier kinds.** dark, deep, uplifting are mood.
 - **witch house.** Stays under experimental. Defaults, unconfirmed: BV `related` synthwave, darksynth, vaporwave; BU synonyms drag, screwgaze, haunted house, crunk shoegaze. BT: no `related` link to house.
@@ -227,7 +227,7 @@ Owner decisions from the chat of 2026-10-20 ("Decided" = owner decision; "Defaul
 | AQ | The level 1 list | Open (recommended: adopt with AP) |
 | AR | Modern classical on Final Frontier | Kept for now |
 | AT | Reggae family: calypso and soca | Open, no recommendation |
-| AX1 | Hardcore | Node `hardcore techno`, bare word a sound modifier, no synonym; implemented, not deployed |
+| AX1 | Hardcore | Node `hardcore techno`, bare word a sound modifier, no synonym; implemented, deployed |
 | AY | Modifier filter | Later task ([task-0065](../tasks/task-0065.md)) |
 | AD | Depth names | Default: computed, no "subgenre" or "microgenre" |
 | BD1 | Flavour wording | Renamed modifier; kinds sound, mood, scene |

@@ -152,7 +152,7 @@ Code: `ios/Sources/PlayRecorder.swift`, `PlayQueue.swift`, hooks in `PlayerServi
 
 ## Adding songs without an account
 
-Contract: API-207..API-215 (`/anon/*`). Code: `AnonAPI.swift`, `AnonDownloader.swift`, `AnonAddSheet.swift`, `LocalCover.swift`. Status of this block: implemented, builds, not run against a server (the `/anon` routes are not deployed) and not seen on a device.
+Contract: API-207..API-215 (`/anon/*`). Code: `AnonAPI.swift`, `AnonDownloader.swift`, `AnonAddSheet.swift`, `LocalCover.swift`. Status of this block: implemented, builds, not run against a server (the `/anon` routes are deployed) and not seen on a device.
 
 - IOS-080 MUST: while nobody is signed in the Add sheet (`AnonAddSheet`) takes a pasted YouTube or SoundCloud link or a bare video id (cleaned by `cleanPasted`, "Already in your library" as IOS-062) and a button "Add"; there is no preview form and no search: a line "Sign in to search" with a Sign in button (closes the sheet, opens Settings) stands where Search is. Signed in, the Add sheet is unchanged (IOS-020).
 - IOS-081 MUST: the device gets an anonymous token with `POST /anon/session`, kept in the Keychain (`anon-session`) with its expiry and server, renewed a minute before it expires (the old token goes along, so the device id and its limits stay) and once after a 401 `bad_token`. It goes as `X-Anon-Token` and only on `/anon/` paths (`LiveAnonAPI`); `Authorization` and `X-API-Token` are never sent to them.

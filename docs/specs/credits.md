@@ -2,7 +2,7 @@
 
 How credits (who is on a song) are stored apart from the title, how a title from a source is split into credits on import, and how the credits are put back together for display. Decision: [ADR-0036](../tech/decisions.md) (Alex, 2026-10-18); work: [task-0048](../tasks/task-0048.md). Builds on the data model v2 ([data-model.md](data-model.md), DATA-144 to DATA-161; [ADR-0025](../tech/decisions.md)) and the parser of ADD-115. Concept in plain words: [concept-songs-versions-and-credits.md](../product/concept-songs-versions-and-credits.md).
 
-Status: the parser of CRD-010 to CRD-016 and the With storage are built (task-0048 phase 1, ADD-165, API-165, DATA-168; not deployed, not checked in a browser); every other rule here is **planned**. They change how a stored title and a displayed title relate, and replace ADD-075 (feat credits kept in the title): from phase 1 on, new songs are stored clean.
+Status: the parser of CRD-010 to CRD-016 and the With storage are built (task-0048 phase 1, ADD-165, API-165, DATA-168; deployed, not checked in a browser); every other rule here is **planned**. They change how a stored title and a displayed title relate, and replace ADD-075 (feat credits kept in the title): from phase 1 on, new songs are stored clean.
 
 Informative references, the Apple Music Style Guide v2.4 (help.apple.com/itc/musicstyleguide): 2.13 (featured artists: "feat." lowercase with a period, in parentheses or brackets, several as "A, B & C"), 2.9 and 3.14 (remixes: the original artist stays the artist, the remixer is named in the version text after the title). Section numbers were supplied by Alex on 2026-10-18 and are not re-verified; the rules below are ours and win over the guide.
 

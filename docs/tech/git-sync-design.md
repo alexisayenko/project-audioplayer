@@ -1,6 +1,6 @@
 # Git sync design: per-save local commit, timer push
 
-Status: Accepted design for build (ADR-0026, [task-0021](../tasks/task-0021.md)); built, not deployed (2026-10-16). Written by the architect pass 2026-10-16 from the code at `d651a29`. This file is the working contract for the three builders (`server`, `web`, `ops`). The decision itself is not reopened here; where the ADR was silent or wrong about the code, the correction is listed in [Clarifications](#clarifications-to-adr-0026) and in the [Contract changes](#contract-changes-append-only) appendix.
+Status: Accepted design for build (ADR-0026, [task-0021](../tasks/task-0021.md)); deployed (2026-10-16). Written by the architect pass 2026-10-16 from the code at `d651a29`. This file is the working contract for the three builders (`server`, `web`, `ops`). The decision itself is not reopened here; where the ADR was silent or wrong about the code, the correction is listed in [Clarifications](#clarifications-to-adr-0026) and in the [Contract changes](#contract-changes-append-only) appendix.
 
 ## 1. Current call graph (code at d651a29)
 
