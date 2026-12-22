@@ -10,6 +10,7 @@ struct AudioPlayerApp: App {
     @StateObject private var anon = AnonDownloader()
     @StateObject private var libraryQuery = LibraryQuery()
     @StateObject private var listening = ListeningStore()
+    @StateObject private var streaming = StreamingPlayback()
 
     var body: some Scene {
         WindowGroup {
@@ -23,10 +24,15 @@ struct AudioPlayerApp: App {
                 .environmentObject(anon)
                 .environmentObject(libraryQuery)
                 .environmentObject(listening)
+                .environmentObject(streaming)
                 .task {
                     player.artworkServer = { [settings] in ArtworkServer(base: settings.serverURL, token: settings.token) }
                     player.shuffleCounts = { [listening] in listening.recentCounts }
-                    PlaybackPersistence.shared.install(player: player, library: library) { [library] in library.contains($0.id) }
+                    streaming.install(player: player, settings: settings, library: library, server: server)
+                    // Reachability is not known yet at launch, so every song that could stream is kept.
+                    PlaybackPersistence.shared.install(player: player, library: library) { [library, settings] in
+                        library.contains($0.id) || (ServerLink.hasCredentials(settings) && Playability.canStream($0))
+                    }
                 }
         }
     }

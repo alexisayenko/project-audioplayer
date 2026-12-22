@@ -30,6 +30,30 @@ extension Image {
     }
 }
 
+/// Keeps the app running while the next streamed song is being set up with the screen locked; a no-op on the Mac.
+@MainActor
+final class BackgroundHold {
+    #if os(iOS)
+    private var task = UIBackgroundTaskIdentifier.invalid
+
+    init() {
+        task = UIApplication.shared.beginBackgroundTask { [weak self] in
+            MainActor.assumeIsolated { self?.end() }
+        }
+    }
+
+    func end() {
+        guard task != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(task)
+        task = .invalid
+    }
+    #else
+    func end() {
+        // macOS does not suspend the app between songs.
+    }
+    #endif
+}
+
 enum PlatformAudio {
     /// iOS needs a playback session for background audio; macOS has no audio session.
     static func configure() {

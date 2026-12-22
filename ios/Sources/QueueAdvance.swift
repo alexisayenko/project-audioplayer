@@ -35,6 +35,10 @@ struct QueueCursor {
     let played: [String]
     let shuffle: Bool
     let repeatMode: PlaybackRepeat
+    /// Songs that cannot play now (not on the phone and not streamable); they are passed over.
+    var blocked: Set<String> = []
+
+    func canPlay(_ i: Int) -> Bool { ids.indices.contains(i) && !blocked.contains(ids[i]) }
 
     var currentID: String? { ids.indices.contains(index) ? ids[index] : nil }
 }
@@ -59,19 +63,19 @@ enum QueueAdvance {
         var seen = cursor.played.contains(current) ? cursor.played : cursor.played + [current]
         guard cursor.shuffle else {
             let step: QueueStep
-            if index + 1 < cursor.ids.count { step = .load(index + 1) }
-            else if cursor.repeatMode == .all { step = .load(0) }
+            if let ahead = (index + 1..<cursor.ids.count).first(where: cursor.canPlay) { step = .load(ahead) }
+            else if cursor.repeatMode == .all, let first = cursor.ids.indices.first(where: cursor.canPlay) { step = .load(first) }
             else { step = .pause }
             return AdvanceOutcome(step: step, played: seen)
         }
-        var candidates = cursor.ids.indices.filter { !seen.contains(cursor.ids[$0]) }
+        var candidates = cursor.ids.indices.filter { !seen.contains(cursor.ids[$0]) && cursor.canPlay($0) }
         var fresh = false
         if candidates.isEmpty {
             guard cursor.repeatMode == .all else { return AdvanceOutcome(step: .pause, played: cursor.played) }
             seen = [current]
             fresh = true
-            candidates = cursor.ids.indices.filter { $0 != index }
-            if candidates.isEmpty { return AdvanceOutcome(step: .restart, played: seen) }
+            candidates = cursor.ids.indices.filter { $0 != index && cursor.canPlay($0) }
+            if candidates.isEmpty { return AdvanceOutcome(step: cursor.canPlay(index) ? .restart : .pause, played: seen) }
         }
         return AdvanceOutcome(step: .load(pick(candidates, fresh) ?? candidates[0]), played: seen)
     }
@@ -81,17 +85,20 @@ enum QueueAdvance {
         if cursor.shuffle {
             var rest = history
             while let id = rest.popLast() {
-                if let at = cursor.ids.firstIndex(of: id), at != cursor.index { return StepBackOutcome(step: .load(at), history: rest) }
+                if let at = cursor.ids.firstIndex(of: id), at != cursor.index, cursor.canPlay(at) { return StepBackOutcome(step: .load(at), history: rest) }
             }
             return StepBackOutcome(step: .rewind, history: rest)
         }
-        return StepBackOutcome(step: cursor.index == 0 ? .rewind : .load(cursor.index - 1), history: history)
+        let behind = (0..<max(cursor.index, 0)).last(where: cursor.canPlay)
+        return StepBackOutcome(step: behind.map(QueueStep.load) ?? .rewind, history: history)
     }
 
     static func hasNext(_ cursor: QueueCursor) -> Bool {
-        if cursor.repeatMode == .all { return !cursor.ids.isEmpty }
-        if cursor.shuffle { return cursor.ids.contains { !cursor.played.contains($0) && $0 != cursor.currentID } }
-        return cursor.index + 1 < cursor.ids.count
+        if cursor.repeatMode == .all { return cursor.ids.indices.contains(where: cursor.canPlay) }
+        if cursor.shuffle {
+            return cursor.ids.indices.contains { cursor.canPlay($0) && !cursor.played.contains(cursor.ids[$0]) && cursor.ids[$0] != cursor.currentID }
+        }
+        return cursor.ids.indices.contains { $0 > cursor.index && cursor.canPlay($0) }
     }
 }
 

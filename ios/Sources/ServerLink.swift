@@ -98,6 +98,10 @@ final class ServerLink: ObservableObject {
     @Published private(set) var failed: Set<String> = []
     /// A failure to tell the person about once (Library shows it as a toast).
     @Published var notice: String?
+    /// Songs whose audio the server is fetching so that they can be streamed; nothing is copied to the phone.
+    @Published private(set) var preparing: Set<String> = []
+    /// The latest song asked for by `fetchForStream`; only that one starts by itself.
+    private var wantedStream: String?
     private var listTasks: [String: Task<Void, Never>] = [:]
     @Published private(set) var syncing = false
     /// True once a catalog has been fetched (or confirmed unchanged) since launch.
@@ -343,6 +347,59 @@ final class ServerLink: ObservableObject {
         }
     }
 
+    /// A catalog song with no audio anywhere, played without downloading: the server fetches it, then it streams.
+    func fetchForStream(_ track: Track, settings: Settings, library: LibraryStore, player: PlayerService) {
+        wantedStream = track.id
+        guard !book.contains(track.id), !library.contains(track.id) else { return }
+        let gen = begin(track)
+        let before = player.current?.id
+        preparing.insert(track.id)
+        clearFailure(track.id)
+        listTasks[track.id]?.cancel()
+        listTasks[track.id] = Task {
+            defer {
+                preparing.remove(track.id)
+                setWaiting(track.id, false)
+                end(track.id, generation: gen)
+                listTasks[track.id] = nil
+            }
+            let api = APIClient(baseURL: settings.serverURL, token: settings.token)
+            do {
+                try await api.fetchAudio(track.id)
+            } catch {
+                if !Task.isCancelled { fail(track, error.localizedDescription) }
+                return
+            }
+            guard await serverJobDone(track, api: api, generation: gen, share: 1) else { return }
+            await syncCatalog(settings: settings, library: library, auto: false)
+            library.markOnServer(track.id)
+            guard !Task.isCancelled, wantedStream == track.id, player.current?.id == before,
+                  let ready = library.songs.first(where: { $0.id == track.id }) else { return }
+            player.playNow(ready)
+        }
+    }
+
+    /// Follows the server's job until it is done, reporting `share` of the row's progress; false after a failure or a cancel.
+    private func serverJobDone(_ track: Track, api: APIClient, generation gen: Int, share: Double) async -> Bool {
+        var misses = 0
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(1))
+            do {
+                let st = try await api.status(track.id)
+                misses = 0
+                setWaiting(track.id, st.isQueued)
+                progress(track.id, generation: gen, share * (st.isQueued ? 0 : st.progress ?? 0))
+                if st.status == "error" { fail(track, st.failureMessage); return false }
+                if st.status == "done" { return true }
+            } catch {
+                if Task.isCancelled { return false }
+                misses += 1
+                if misses >= 8 { fail(track, error.localizedDescription); return false }
+            }
+        }
+        return false
+    }
+
     private func ingest(_ track: Track, generation gen: Int, settings: Settings, library: LibraryStore, player: PlayerService?, playWhenReady: Bool) async {
         transferLog.debug("ingest begin \(track.id, privacy: .public)")
         defer {
@@ -351,21 +408,7 @@ final class ServerLink: ObservableObject {
             transferLog.debug("ingest end \(track.id, privacy: .public)")
         }
         let api = APIClient(baseURL: settings.serverURL, token: settings.token)
-        var misses = 0
-        while true {
-            try? await Task.sleep(for: .seconds(1))
-            do {
-                let st = try await api.status(track.id)
-                misses = 0
-                setWaiting(track.id, st.isQueued)
-                progress(track.id, generation: gen, 0.8 * (st.isQueued ? 0 : st.progress ?? 0))
-                if st.status == "error" { fail(track, st.failureMessage); return }
-                if st.status == "done" { break }
-            } catch {
-                misses += 1
-                if misses >= 8 { fail(track, error.localizedDescription); return }
-            }
-        }
+        guard await serverJobDone(track, api: api, generation: gen, share: 0.8) else { return }
         if case .failure(let f) = await copy(track, settings: settings, from: 0.8, span: 0.2) {
             fail(track, f.mobileDataMessage ?? "Saved on the server, but not copied to this iPhone. Fetch the link again to download it.")
             return

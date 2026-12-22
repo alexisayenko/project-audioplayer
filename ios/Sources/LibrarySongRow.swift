@@ -4,6 +4,10 @@ struct LibrarySongRow: View {
     let track: Track
     var progress: Double?
     let onPhone: Bool
+    /// Not on the phone but plays by streaming, so it takes the play glyph and the queue mark of a phone song.
+    var streamable = false
+    /// The server is fetching the audio to stream it; nothing is coming to the phone.
+    var preparing = false
     let playing: Bool
     let isPlaying: Bool
     let queued: Bool
@@ -101,7 +105,7 @@ struct LibrarySongRow: View {
                     if playing {
                         DS.Color.coverScrim
                         CoverGlyph(symbol: isPlaying ? "pause.fill" : "play.fill", size: DS.Icon.iconPlay)
-                    } else if onPhone {
+                    } else if onPhone || streamable {
                         Circle().fill(DS.Color.coverScrim).frame(width: DS.Component.iconButton, height: DS.Component.iconButton)
                             .overlay { CoverGlyph(symbol: "play.fill", size: DS.Icon.iconInline) }
                     }
@@ -170,7 +174,7 @@ struct LibrarySongRow: View {
     @ViewBuilder private func audioState(fullWidth: Bool) -> some View {
         if !onPhone, let progress {
             Button(action: details) {
-                Text(waiting ? "Waiting…" : "Downloading \(Int(min(1, max(0, progress)) * 100))%")
+                Text(waiting ? "Waiting…" : "\(preparing ? "Fetching" : "Downloading") \(Int(min(1, max(0, progress)) * 100))%")
                     .font(T.caption).foregroundStyle(DS.Color.accentInk).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                     .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true).frame(minHeight: DS.Space.hit)
             }.buttonStyle(LibraryPressStyle())
@@ -217,7 +221,7 @@ struct LibrarySongRow: View {
     private var transferState: String {
         if onPhone { return "on iPhone" }
         if let progress {
-            return waiting ? "waiting for the server" : "downloading \(Int(progress * 100)) percent"
+            return waiting ? "waiting for the server" : "\(preparing ? "fetching" : "downloading") \(Int(progress * 100)) percent"
         }
         if noAudio { return "no audio yet" }
         if offline { return "on server, offline" }

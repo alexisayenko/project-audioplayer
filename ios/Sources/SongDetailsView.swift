@@ -12,6 +12,7 @@ struct SongDetailsView: View {
     @EnvironmentObject private var anon: AnonDownloader
     @EnvironmentObject private var settings: Settings
     @EnvironmentObject private var listening: ListeningStore
+    @EnvironmentObject private var streaming: StreamingPlayback
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -30,6 +31,13 @@ struct SongDetailsView: View {
     private var current: Bool { player.current?.id == id }
     private var coverSide: CGFloat { typeSize.isAccessibilitySize ? DS.Component.detailsCover * 0.6 : DS.Component.detailsCover }
     private var transferring: Bool { server.transfers[id] != nil || anon.transfers[id] != nil }
+    private var preparing: Bool { server.preparing.contains(id) }
+
+    /// The big button plays (from the phone or the server) instead of downloading.
+    private func listens(_ track: Track) -> Bool {
+        if library.contains(id) { return true }
+        return streaming.gate == .open && track.localOnly != true && (!transferring || preparing)
+    }
 
     var body: some View {
         Group {
@@ -118,20 +126,20 @@ struct SongDetailsView: View {
         }
     }
     private func primaryButton(_ track: Track, progress: Double?) -> some View {
-        let phone = library.contains(id)
-        let noAudio = !phone && track.onServer == false && progress == nil
+        let listen = listens(track)
+        let noAudio = !listen && track.onServer == false && progress == nil
         let pausing = current && player.isPlaying
         let idleTitle: String
         let symbol: String
-        if phone {
+        if listen {
             idleTitle = pausing ? "Pause" : "Play"
             symbol = pausing ? "pause.fill" : "play.fill"
         } else {
             idleTitle = noAudio ? "No audio yet" : (typeSize.isAccessibilitySize ? "Download" : "Download to iPhone")
             symbol = "arrow.down.circle"
         }
-        let title = progress.map { "Downloading \(Int(min(1, max(0, $0)) * 100))%" } ?? idleTitle
-        return Button { if phone { play(track) } else { download(track) } } label: {
+        let title = progress.map { "\(preparing ? "Fetching" : "Downloading") \(Int(min(1, max(0, $0)) * 100))%" } ?? idleTitle
+        return Button { if listen { play(track) } else { download(track) } } label: {
             if typeSize.isAccessibilitySize {
                 HStack(spacing: DS.Space.space2) {
                     Image(systemName: symbol)
@@ -141,8 +149,8 @@ struct SongDetailsView: View {
                 Label(title, systemImage: symbol).frame(minWidth: DS.Component.detailsCover)
             }
         }
-        .buttonStyle(LibraryPrimaryStyle()).disabled(noAudio || progress != nil || (!phone && !signedIn))
-        .accessibilityLabel(!phone && !noAudio && progress == nil ? "Download to iPhone" : title)
+        .buttonStyle(LibraryPrimaryStyle()).disabled(noAudio || progress != nil || (!listen && !signedIn))
+        .accessibilityLabel(!listen && !noAudio && progress == nil ? "Download to iPhone" : title)
     }
     private func facts(_ track: Track) -> some View {
         var rows: [AnyView] = []
@@ -261,12 +269,15 @@ struct SongDetailsView: View {
     }
     private func actions(_ track: Track) -> some View {
         var rows: [AnyView] = []
-        if library.contains(id) && !current {
+        if streaming.canPlay(track) && !current {
             rows.append(AnyView(action("Play next", "text.insert") { player.playNext(track); tick += 1; notify("Plays next") }))
             rows.append(AnyView(action("Add to queue", "text.badge.plus") {
                 let added = player.enqueue([track]) > 0
                 if added { tick += 1 }; notify(added ? "Added to queue" : "Already in queue")
             }))
+        }
+        if listens(track) && !library.contains(id) && track.onServer != false && !transferring {
+            rows.append(AnyView(action("Download to iPhone", "arrow.down.circle") { download(track) }))
         }
         if signedIn && track.localOnly != true { rows.append(AnyView(action("Add to playlist", "music.note.list") { addingToPlaylist = true })) }
         rows.append(AnyView(action("Share link", "square.and.arrow.up") { share = true }))

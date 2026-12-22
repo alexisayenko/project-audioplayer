@@ -54,7 +54,7 @@ final class PlaybackPersistence {
         self.now = now
     }
 
-    /// Starts restoring and saving. `isPlayable` drops saved songs that cannot play now (audio no longer on the phone).
+    /// Starts restoring and saving. `isPlayable` drops saved songs that cannot play now (not on the phone and not streamable).
     func install(player: PlayerService, library: LibraryStore, isPlayable: @escaping (Track) -> Bool = { _ in true }) {
         guard self.player == nil else { return }
         self.player = player

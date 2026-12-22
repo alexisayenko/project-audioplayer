@@ -21,7 +21,7 @@ verified Google or Apple identity gets their own library within quotas, Alex is 
 Electrophone: an iOS app (owner: Alex; distributed via TestFlight internal testing only) and a web UI
 open to anyone with a Google or Apple sign-in, each user with their own library and storage on
 Alex's server (ADR-0012). Search YouTube (or paste a YouTube or SoundCloud track
-link), download a song's audio through a private server (the web UI saves a catalog entry first, then fetches its audio with "Download to server" or Auto-download and streams it), keep it in an on-device library, play it with background
+link), download a song's audio through a private server (the web UI saves a catalog entry first, then fetches its audio with "Download to server" or Auto-download and streams it), keep it in an on-device library (or, on iOS when signed in, stream it from the server without downloading; [ADR-0052](docs/tech/decisions.md), [task-0128](docs/tasks/task-0128.md), built, not compiled or run), play it with background
 audio and lock-screen controls. No monetization. Downloading may violate
 YouTube's ToS; the app is not for distribution.
 The web UI's public read-only view (the owner's library, per-IP limits; [ADR-0018](docs/tech/decisions.md)) is off by default (committed, not deployed): signed-out visitors get a sign-in screen; signed-in users get their own library.

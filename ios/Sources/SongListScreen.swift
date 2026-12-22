@@ -34,8 +34,8 @@ struct SongListActions {
 }
 
 enum SongListLogic {
-    static func playable(_ entries: [SongListEntry], phoneIDs: Set<String>) -> [Track] {
-        entries.compactMap(\.track).filter { phoneIDs.contains($0.id) }
+    static func playable(_ entries: [SongListEntry], phoneIDs: Set<String>, gate: StreamGate = .signedOut) -> [Track] {
+        entries.compactMap(\.track).filter { Playability.canPlay($0, onPhone: phoneIDs.contains($0.id), gate: gate) }
     }
 }
 
@@ -63,7 +63,7 @@ extension View {
     func listToast(_ message: Binding<String?>) -> some View { modifier(ListToast(message: message)) }
 }
 
-/// The screen of one list of songs: a playlist or an album. Plays from the phone, shows what is not on it yet, and takes list-specific controls through `extra` and `menu`.
+/// The screen of one list of songs: a playlist or an album. Plays from the phone or by streaming, shows what is not on it yet, and takes list-specific controls through `extra` and `menu`.
 struct SongListScreen<Extra: View, MenuItems: View>: View {
     let title: String
     var lines: [String] = []
@@ -87,6 +87,7 @@ struct SongListScreen<Extra: View, MenuItems: View>: View {
     @EnvironmentObject private var server: ServerLink
     @EnvironmentObject private var settings: Settings
     @EnvironmentObject private var listening: ListeningStore
+    @EnvironmentObject private var streaming: StreamingPlayback
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var toast: String?
@@ -94,7 +95,7 @@ struct SongListScreen<Extra: View, MenuItems: View>: View {
     @State private var tick = 0
 
     private var signedIn: Bool { ServerLink.hasCredentials(settings) }
-    private var playable: [Track] { SongListLogic.playable(entries, phoneIDs: library.phoneIDs) }
+    private var playable: [Track] { SongListLogic.playable(entries, phoneIDs: library.phoneIDs, gate: streaming.gate) }
 
     var body: some View {
         Group {
@@ -255,27 +256,29 @@ struct SongListScreen<Extra: View, MenuItems: View>: View {
 
     private func songRow(_ track: Track, queued: Bool) -> some View {
         let onPhone = library.contains(track.id)
+        let canPlay = streaming.canPlay(track)
         let current = player.current?.id == track.id
         let extra = transfer(track.id)
         let tracked = server.transfers[track.id] != nil
         return LiveProgress(id: track.id, tracked: tracked, fallback: extra?.progress) { progress in
-            LibrarySongRow(track: track, progress: progress, onPhone: onPhone, playing: current, isPlaying: player.isPlaying,
+            LibrarySongRow(track: track, progress: progress, onPhone: onPhone, streamable: canPlay && !onPhone,
+                           preparing: server.preparing.contains(track.id), playing: current, isPlaying: player.isPlaying,
                            queued: queued, waiting: server.waiting.contains(track.id) || extra?.waiting == true,
                            offline: signedIn && server.reachable == false, retry: server.failed.contains(track.id),
                            listenedCount: signedIn && listening.loaded ? listening.entries[track.id]?.listened?.all ?? 0 : nil,
                            trackNumber: trackNumbers[track.id], albumArtist: albumArtist,
-                           toggleQueue: onPhone && !current ? { toggleQueued(track) } : nil,
+                           toggleQueue: canPlay && !current ? { toggleQueued(track) } : nil,
                            play: { play(track) }, details: { detail = SongRoute(id: track.id) }, download: { download(track) })
         }
-            .contextMenu { menuItems(track, onPhone: onPhone, current: current, transferring: tracked || extra != nil) }
+            .contextMenu { menuItems(track, onPhone: onPhone, canPlay: canPlay, current: current, transferring: tracked || extra != nil) }
             .accessibilityActions {
-                if onPhone && !current { Button(queued ? "Remove from queue" : "Add to queue") { toggleQueued(track) } }
+                if canPlay && !current { Button(queued ? "Remove from queue" : "Add to queue") { toggleQueued(track) } }
                 if let remove = actions.remove { Button("Remove from list") { remove(track) } }
             }
     }
 
-    @ViewBuilder private func menuItems(_ track: Track, onPhone: Bool, current: Bool, transferring: Bool) -> some View {
-        if onPhone && !current {
+    @ViewBuilder private func menuItems(_ track: Track, onPhone: Bool, canPlay: Bool, current: Bool, transferring: Bool) -> some View {
+        if canPlay && !current {
             Button { player.playNext(track); toast = "Plays next" } label: { Label("Play next", systemImage: "text.insert") }
             Button { toggleQueued(track) } label: { Label("Add to queue", systemImage: "text.badge.plus") }
         }
@@ -316,17 +319,19 @@ struct SongListScreen<Extra: View, MenuItems: View>: View {
     }
 
     private func play(_ track: Track) {
-        if library.contains(track.id) {
-            if player.current?.id == track.id { player.toggle(); return }
-            let phone = playable
-            guard let index = phone.firstIndex(where: { $0.id == track.id }) else { return }
-            player.play(phone, startAt: index)
+        if player.current?.id == track.id { player.toggle(); return }
+        if streaming.canPlay(track) {
+            let ready = playable
+            if let index = ready.firstIndex(where: { $0.id == track.id }) { player.play(ready, startAt: index) }
+            else { player.playNow(track) }
         } else if server.transfers[track.id] != nil || transfer(track.id) != nil {
-            toast = "Already downloading"
-        } else if track.onServer == false {
-            toast = "No audio yet"
+            toast = server.preparing.contains(track.id) ? "Still fetching" : "Already downloading"
+        } else if streaming.gate != .open {
+            toast = streaming.gate.message
+        } else if Playability.needsFetch(track) {
+            server.fetchForStream(track, settings: settings, library: library, player: player)
         } else {
-            download(track)
+            toast = "Not on this iPhone"
         }
     }
 
@@ -338,22 +343,22 @@ struct SongListScreen<Extra: View, MenuItems: View>: View {
 
     private func playList(shuffled: Bool) {
         let list = playable
-        guard !list.isEmpty else { toast = "No songs on this iPhone"; return }
+        guard !list.isEmpty else { toast = "No songs can play now"; return }
         let wasOn = player.shuffle
         if player.shuffle != shuffled { player.shuffle = shuffled }
         player.playAll(list)
         tick += 1
         let missing = entries.compactMap(\.track).count - list.count
-        toast = PlaylistLogic.playNote(count: list.count, notOnPhone: missing, shuffled: shuffled, shuffleWasOn: wasOn)
+        toast = PlaylistLogic.playNote(count: list.count, unavailable: missing, shuffled: shuffled, shuffleWasOn: wasOn)
     }
 
     private func addAllToQueue() {
         let list = playable
-        guard !list.isEmpty else { toast = "No songs on this iPhone"; return }
+        guard !list.isEmpty else { toast = "No songs can play now"; return }
         let added = player.enqueue(list)
         if added > 0 { tick += 1 }
         let missing = entries.compactMap(\.track).count - list.count
-        toast = PlaylistLogic.queueNote(added: added, already: list.count - added, notOnPhone: missing)
+        toast = PlaylistLogic.queueNote(added: added, already: list.count - added, unavailable: missing)
     }
 
     private func toggleQueued(_ track: Track) {

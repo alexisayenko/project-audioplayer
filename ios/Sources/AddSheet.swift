@@ -83,6 +83,7 @@ func linkErrorCopy(code: String?, detail: String) -> (lead: String, rest: String
 /// The Add flow as a sheet over Library: link, Fetch, preview, edit, Save. The download continues on the song's Library row.
 struct AddSheet: View {
     @StateObject private var flow = AddFlow()
+    @EnvironmentObject private var streaming: StreamingPlayback
     @EnvironmentObject var library: LibraryStore
     @EnvironmentObject var player: PlayerService
     @EnvironmentObject var settings: Settings
@@ -196,7 +197,7 @@ struct AddSheet: View {
                     Text("Already in your library: \(known.title) · \(known.artist)")
                         .font(T.caption).foregroundStyle(DS.Color.ink).lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if library.tracks.contains(where: { $0.id == known.id }) {
+                    if streaming.canPlay(known) {
                         Button("Play") { player.playNow(known); dismiss() }
                             .font(T.caption.weight(.semibold)).foregroundStyle(DS.Color.accentInk)
                             .frame(minWidth: DS.Space.hit, minHeight: DS.Space.hit)
@@ -283,10 +284,11 @@ struct AddSheet: View {
 
         if p.in_library == true {
             FormNote(text: "This song is already in your library.", error: true)
-            if let t = library.tracks.first(where: { $0.id == p.id }) {
+            if let t = library.songs.first(where: { $0.id == p.id }), streaming.canPlay(t) {
                 Button { player.playNow(t); dismiss() } label: { Label("Play now", systemImage: "play.fill") }
                     .buttonStyle(LitButtonStyle())
-            } else {
+            }
+            if !library.contains(p.id) {
                 Button("Download to iPhone") {
                     Task { _ = await server.download(Track(id: p.id, title: p.title ?? "", artist: p.artist ?? "",
                                                              duration: p.duration, thumbnail: p.thumbnail == nil ? nil : "/covers/\(p.id)",

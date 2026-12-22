@@ -137,18 +137,18 @@ enum PlaylistLogic {
     }
 
     /// The toast after "Add to queue": what joined and what did not.
-    static func queueNote(added: Int, already: Int, notOnPhone: Int) -> String {
+    static func queueNote(added: Int, already: Int, unavailable: Int) -> String {
         var parts: [String] = []
         if already > 0 { parts.append("\(already) already in queue") }
-        if notOnPhone > 0 { parts.append("\(notOnPhone) not on this iPhone skipped") }
+        if unavailable > 0 { parts.append("\(unavailable) not available skipped") }
         let extra = parts.isEmpty ? "" : " (" + parts.joined(separator: ", ") + ")"
         return "Added \(songCount(added)) to the queue" + extra
     }
 
-    static func playNote(count: Int, notOnPhone: Int, shuffled: Bool, shuffleWasOn: Bool) -> String {
+    static func playNote(count: Int, unavailable: Int, shuffled: Bool, shuffleWasOn: Bool) -> String {
         var mode = ""
         if shuffled { mode = " (shuffled)" } else if shuffleWasOn { mode = " (shuffle off)" }
-        let skipped = notOnPhone > 0 ? ", \(notOnPhone) not on this iPhone skipped" : ""
+        let skipped = unavailable > 0 ? ", \(unavailable) not available skipped" : ""
         return "Playing \(songCount(count))\(mode)\(skipped)"
     }
 

@@ -145,6 +145,13 @@ final class LibraryStore: ObservableObject {
         if coverChanged { coverDidChange(track.id, merged.thumbnail) }
     }
 
+    /// The server has just fetched this song's audio.
+    func markOnServer(_ id: String) {
+        guard let i = songs.firstIndex(where: { $0.id == id }), songs[i].onServer != true else { return }
+        songs[i].onServer = true
+        save()
+    }
+
     func setThumbnail(_ id: String, _ value: String?) {
         guard let i = songs.firstIndex(where: { $0.id == id }) else { return }
         songs[i].thumbnail = value

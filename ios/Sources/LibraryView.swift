@@ -8,6 +8,7 @@ struct LibraryView: View {
     @EnvironmentObject private var anon: AnonDownloader
     @EnvironmentObject private var query: LibraryQuery
     @EnvironmentObject private var listening: ListeningStore
+    @EnvironmentObject private var streaming: StreamingPlayback
     @ObservedObject private var auth = AuthService.shared
     @Environment(\.openSettings) private var openSettings
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -274,23 +275,25 @@ struct LibraryView: View {
 
     private func row(_ track: Track, matches: [Track], queued: Bool) -> some View {
         let onPhone = library.contains(track.id)
+        let playable = streaming.canPlay(track)
         let current = player.current?.id == track.id
         let tracked = server.transfers[track.id] != nil
         let anonymous = anon.transfers[track.id]?.progress
         let transferring = tracked || anonymous != nil
         return LiveProgress(id: track.id, tracked: tracked, fallback: anonymous) { progress in
-            LibrarySongRow(track: track, progress: progress, onPhone: onPhone, playing: current, isPlaying: player.isPlaying,
+            LibrarySongRow(track: track, progress: progress, onPhone: onPhone, streamable: playable && !onPhone,
+                           preparing: server.preparing.contains(track.id), playing: current, isPlaying: player.isPlaying,
                            queued: queued, waiting: server.waiting.contains(track.id), offline: signedIn && server.reachable == false, retry: server.failed.contains(track.id),
                            listenedCount: signedIn && listening.loaded ? listening.entries[track.id]?.listened?.all ?? 0 : nil,
-                           toggleQueue: onPhone && !current ? { toggleQueued(track) } : nil,
+                           toggleQueue: playable && !current ? { toggleQueued(track) } : nil,
                            play: { hideKeyboard(); play(track, in: matches) },
                            details: { openDetails(track, matches: matches) }, download: { download(track) })
         }
-            .contextMenu { menu(track, onPhone: onPhone, current: current, transferring: transferring) }
+            .contextMenu { menu(track, onPhone: onPhone, playable: playable, current: current, transferring: transferring) }
             .accessibilityFocused($rowFocus, equals: track.id)
             .accessibilityActions {
                 Button("Show details") { openDetails(track, matches: matches) }
-                if onPhone && !current {
+                if playable && !current {
                     Button("Play next") { playNext(track) }
                     Button(queued ? "Remove from queue" : "Add to queue") { toggleQueued(track) }
                 }
@@ -305,8 +308,8 @@ struct LibraryView: View {
                 }
             }
     }
-    @ViewBuilder private func menu(_ track: Track, onPhone: Bool, current: Bool, transferring: Bool) -> some View {
-        if onPhone && !current {
+    @ViewBuilder private func menu(_ track: Track, onPhone: Bool, playable: Bool, current: Bool, transferring: Bool) -> some View {
+        if playable && !current {
             Button { playNext(track) } label: { Label("Play next", systemImage: "text.insert") }
             Button { enqueue(track) } label: { Label("Add to queue", systemImage: "text.badge.plus") }
         }
@@ -321,25 +324,29 @@ struct LibraryView: View {
         }
     }
     private func play(_ track: Track, in matches: [Track]) {
-        if library.contains(track.id) {
-            if player.current?.id == track.id { player.toggle(); return }
-            let phone = matches.filter { library.contains($0.id) }
-            guard let index = phone.firstIndex(where: { $0.id == track.id }) else { return }
-            player.play(phone, startAt: index)
-        } else if server.transfers[track.id] != nil || anon.transfers[track.id] != nil { notify("Already downloading") }
-        else if track.onServer == false { notify("No audio yet") }
-        else { download(track) }
+        if player.current?.id == track.id { player.toggle(); return }
+        if streaming.canPlay(track) {
+            let ready = matches.filter { streaming.canPlay($0) }
+            guard let index = ready.firstIndex(where: { $0.id == track.id }) else { return }
+            player.play(ready, startAt: index)
+        } else if server.transfers[track.id] != nil || anon.transfers[track.id] != nil {
+            notify(server.preparing.contains(track.id) ? "Still fetching" : "Already downloading")
+        } else if streaming.gate != .open { notify(streaming.gate.message) }
+        else if Playability.needsFetch(track) {
+            hideKeyboard()
+            server.fetchForStream(track, settings: settings, library: library, player: player)
+        } else { notify("Not on this iPhone") }
     }
     private func openDetails(_ track: Track, matches: [Track]) {
         hideKeyboard(); returnIndex = matches.firstIndex(where: { $0.id == track.id }) ?? 0; path.append(track.id)
     }
     private func playMatched(_ matches: [Track]) {
         hideKeyboard()
-        let phone = matches.filter { library.contains($0.id) }
-        guard !phone.isEmpty else { notify("No listed songs are on this iPhone"); return }
-        player.playAll(phone); queueTick += 1
-        let skipped = matches.count - phone.count
-        notify("Playing \(phone.count) \(phone.count == 1 ? "song" : "songs")" + (skipped > 0 ? ", \(skipped) not on this iPhone skipped" : ""))
+        let ready = matches.filter { streaming.canPlay($0) }
+        guard !ready.isEmpty else { notify("No listed songs can play now"); return }
+        player.playAll(ready); queueTick += 1
+        let skipped = matches.count - ready.count
+        notify("Playing \(ready.count) \(ready.count == 1 ? "song" : "songs")" + (skipped > 0 ? ", \(skipped) not available skipped" : ""))
     }
     private func download(_ track: Track) {
         hideKeyboard()

@@ -114,18 +114,8 @@ final class MacPlayback: ObservableObject {
 
     private func makeItem(for track: Track, refresh: Bool) async -> AVPlayerItem {
         if FileManager.default.fileExists(atPath: track.fileURL.path) { return AVPlayerItem(url: track.fileURL) }
-        guard let settings, var c = URLComponents(string: settings.serverURL) else { return AVPlayerItem(url: track.fileURL) }
-        c.path = Endpoints.file(track.id)
-        guard let url = c.url else { return AVPlayerItem(url: track.fileURL) }
-        var headers: [String: String] = [:]
-        let token = refresh ? await AuthService.shared.refreshedToken() : await AuthService.shared.validToken()
-        if let token {
-            headers["Authorization"] = "Bearer \(token)"
-        } else if !settings.token.isEmpty {
-            headers["X-API-Token"] = settings.token
-        }
-        let asset = AVURLAsset(url: url, options: headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": headers])
-        return AVPlayerItem(asset: asset)
+        if let settings, let item = await ServerStream.item(for: track, settings: settings, refresh: refresh) { return item }
+        return AVPlayerItem(url: track.fileURL)
     }
 
     private func playbackFailed(_ id: String) {

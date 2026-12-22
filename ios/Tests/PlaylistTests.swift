@@ -63,10 +63,10 @@ final class PlaylistTests: XCTestCase {
     }
 
     func testNotes() {
-        XCTAssertEqual(PlaylistLogic.queueNote(added: 3, already: 1, notOnPhone: 2), "Added 3 songs to the queue (1 already in queue, 2 not on this iPhone skipped)")
-        XCTAssertEqual(PlaylistLogic.queueNote(added: 1, already: 0, notOnPhone: 0), "Added 1 song to the queue")
-        XCTAssertEqual(PlaylistLogic.playNote(count: 4, notOnPhone: 0, shuffled: true, shuffleWasOn: false), "Playing 4 songs (shuffled)")
-        XCTAssertEqual(PlaylistLogic.playNote(count: 1, notOnPhone: 2, shuffled: false, shuffleWasOn: true), "Playing 1 song (shuffle off), 2 not on this iPhone skipped")
+        XCTAssertEqual(PlaylistLogic.queueNote(added: 3, already: 1, unavailable: 2), "Added 3 songs to the queue (1 already in queue, 2 not available skipped)")
+        XCTAssertEqual(PlaylistLogic.queueNote(added: 1, already: 0, unavailable: 0), "Added 1 song to the queue")
+        XCTAssertEqual(PlaylistLogic.playNote(count: 4, unavailable: 0, shuffled: true, shuffleWasOn: false), "Playing 4 songs (shuffled)")
+        XCTAssertEqual(PlaylistLogic.playNote(count: 1, unavailable: 2, shuffled: false, shuffleWasOn: true), "Playing 1 song (shuffle off), 2 not available skipped")
         XCTAssertEqual(PlaylistLogic.addedNote(name: "Mix", result: PlaylistAddResult(added: 0, skipped: ["a"]), asked: 1), "Already in the playlist")
         XCTAssertEqual(PlaylistLogic.addedNote(name: "Mix", result: PlaylistAddResult(added: 1, skipped: []), asked: 1), "Added to Mix")
         XCTAssertEqual(PlaylistLogic.addedNote(name: "Mix", result: PlaylistAddResult(added: 2, skipped: ["a"]), asked: 3), "Added 2 songs to Mix, 1 already there")

@@ -9,7 +9,7 @@ final class PlaybackClock: ObservableObject {
     @Published fileprivate(set) var duration: Double = 0
 }
 
-/// Plays a queue of local tracks with background audio and lock-screen controls.
+/// Plays a queue of tracks (files on the device, or items from `itemFactory` that stream) with background audio and lock-screen controls.
 @MainActor
 final class PlayerService: ObservableObject {
     @Published private(set) var queue: [Track] = []
@@ -39,9 +39,15 @@ final class PlayerService: ObservableObject {
     /// Set when the current item could not be played; cleared when another song loads.
     @Published private(set) var failedTrackID: String?
 
-    /// Builds the item for a song; the default plays the file in Documents. The Mac app streams from the server.
+    /// Builds the item for a song; the default plays the file in Documents. Both apps stream from the server through it.
     /// The flag asks for fresh credentials after a failed attempt.
     var itemFactory: ((Track, Bool) async -> AVPlayerItem)?
+    /// Which songs go to `itemFactory`; the others play their file at once. The iPhone app answers no for songs on the phone.
+    var needsFactory: @MainActor (Track) -> Bool = { _ in true }
+    /// Songs that answer no are passed over by next, previous and the end of a song.
+    var canPlay: @MainActor (Track) -> Bool = { _ in true }
+    /// Whether the failed song was meant to be playing when it failed; read it with `failedTrackID`.
+    private(set) var failedWhilePlaying = false
     /// Title and artist for Now Playing; the default is the song's own fields.
     var nowPlayingText: ((Track) -> (title: String, artist: String))?
     /// Called with the item that now plays, or nil when the player holds none.
@@ -62,7 +68,6 @@ final class PlayerService: ObservableObject {
     private var rng = SystemRandomNumberGenerator()
     private var attachedID: String?
     private var timeObserver: Any?
-    private var endObserver: NSObjectProtocol?
     private var played: [String] = []
     private var history: [String] = []
     private var manual: Set<String> = []
@@ -73,7 +78,16 @@ final class PlayerService: ObservableObject {
     private var statusObserver: AnyCancellable?
     private var itemTask: Task<Void, Never>?
     private var needsItem = false
-    private var retriedID: String?
+    private var retried: (id: String, at: Date)?
+    /// An item is being built; the player holds the previous one, so its ticks do not count.
+    private var installing = false
+    /// When the attached item was made by `itemFactory`; nil for a plain file.
+    private var factoryItemSince: Date?
+    private var itemObservers: [NSObjectProtocol] = []
+
+    /// A factory item older than this is made again on resume, so its header has not expired.
+    private static let streamItemLifetime: TimeInterval = 600
+    private static let retryWindow: TimeInterval = 60
 
     var current: Track? { index.flatMap { queue.indices.contains($0) ? queue[$0] : nil } }
 
@@ -83,8 +97,11 @@ final class PlayerService: ObservableObject {
             forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main
         ) { [weak self] time in
             Task { @MainActor in
-                guard let self else { return }
+                guard let self, !self.installing else { return }
                 self.position = time.seconds.isFinite ? time.seconds : 0
+                if self.duration <= 0, let length = self.player.currentItem?.duration.seconds, length.isFinite, length > 0 {
+                    self.duration = length
+                }
                 self.recorder.tick(songID: self.isPlaying && self.player.rate > 0 ? self.attachedID : nil, position: self.position)
                 self.updateNowPlaying()
             }
@@ -254,9 +271,15 @@ final class PlayerService: ObservableObject {
     func resume() {
         guard let cur = current else { return }
         let failed = failedTrackID == cur.id
-        if needsItem || failed {
-            if failed { retriedID = nil }
+        if needsItem || failed || isStale(cur) {
+            guard canPlay(cur) else { return block(cur) }
+            if failed { retried = nil }
             return install(cur, play: true, refresh: failed)
+        }
+        if installing {
+            isPlaying = true
+            updateNowPlaying()
+            return
         }
         PlatformAudio.activate()
         player.play()
@@ -274,8 +297,33 @@ final class PlayerService: ObservableObject {
 
     func next() { advance(manual: true) }
 
+    /// A factory item that is old, or whose song has since arrived as a file.
+    private func isStale(_ track: Track) -> Bool {
+        guard !installing, let since = factoryItemSince else { return false }
+        if !needsFactory(track) { return true }
+        return Date().timeIntervalSince(since) > Self.streamItemLifetime && canPlay(track)
+    }
+
+    private func block(_ track: Track) {
+        failedWhilePlaying = true
+        isPlaying = false
+        failedTrackID = track.id
+        updateNowPlaying()
+    }
+
+    /// Stops reading from the server, e.g. on sign-out. A file keeps playing; a stream is cued again at the same place.
+    func releaseStream() {
+        guard factoryItemSince != nil || installing else { return }
+        pause()
+        detach()
+        needsItem = true
+    }
+
     private var cursor: QueueCursor? {
-        index.map { QueueCursor(ids: queue.map(\.id), index: $0, played: played, shuffle: shuffle, repeatMode: repeatMode) }
+        index.map {
+            QueueCursor(ids: queue.map(\.id), index: $0, played: played, shuffle: shuffle, repeatMode: repeatMode,
+                        blocked: Set(queue.filter { !canPlay($0) }.map(\.id)))
+        }
     }
 
     private func advance(manual isManual: Bool) {
@@ -321,40 +369,55 @@ final class PlayerService: ObservableObject {
         refreshArtwork()
         duration = queue[i].duration ?? 0
         position = 0
-        retriedID = nil
+        retried = nil
         install(queue[i], play: true)
+    }
+
+    private func factory(for track: Track) -> ((Track, Bool) async -> AVPlayerItem)? {
+        needsFactory(track) ? itemFactory : nil
     }
 
     private func install(_ track: Track, play: Bool, refresh: Bool = false) {
         itemTask?.cancel()
         needsItem = false
-        guard let itemFactory else {
+        guard let factory = factory(for: track) else {
+            installing = false
             attach(AVPlayerItem(url: track.fileURL))
+            if position > 0 { player.seek(to: CMTime(seconds: position, preferredTimescale: 600)) }
             if play { resume() }
             return
         }
+        installing = true
+        player.pause()
+        recorder.songChanged()
+        attachedID = nil
         if play {
             PlatformAudio.activate()
             isPlaying = true
             updateNowPlaying()
         }
+        let hold = BackgroundHold()
         itemTask = Task { [weak self] in
-            let item = await itemFactory(track, refresh)
+            defer { hold.end() }
+            let item = await factory(track, refresh)
             guard let self, !Task.isCancelled, self.current?.id == track.id else { return }
             self.finishInstall(item)
         }
     }
 
     private func finishInstall(_ item: AVPlayerItem) {
+        installing = false
         attach(item)
+        factoryItemSince = Date()
         if position > 0 { player.seek(to: CMTime(seconds: position, preferredTimescale: 600)) }
         if isPlaying { player.play() }
     }
 
     private func cue(_ track: Track) {
         itemTask?.cancel()
-        retriedID = nil
-        guard itemFactory != nil else { return attach(AVPlayerItem(url: track.fileURL)) }
+        installing = false
+        retried = nil
+        guard factory(for: track) != nil else { return attach(AVPlayerItem(url: track.fileURL)) }
         detach()
         needsItem = true
     }
@@ -364,43 +427,64 @@ final class PlayerService: ObservableObject {
         attachedID = nil
         itemTask?.cancel()
         needsItem = false
+        installing = false
+        factoryItemSince = nil
         statusObserver = nil
-        if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
-        endObserver = nil
+        removeItemObservers()
         player.replaceCurrentItem(with: nil)
         itemObserver?(nil)
     }
 
     private func attach(_ item: AVPlayerItem) {
         failedTrackID = nil
+        factoryItemSince = nil
         recorder.songChanged()
         attachedID = current.flatMap { $0.localOnly == true ? nil : $0.id }
         player.replaceCurrentItem(with: item)
         itemObserver?(item)
-        if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
-        endObserver = NotificationCenter.default.addObserver(
-            forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in
-                self?.itemEnded(item)
-                self?.advance(manual: false)
-            }
-        }
+        removeItemObservers()
         let id = current?.id
+        observe(.AVPlayerItemDidPlayToEndTime, item) { player in
+            player.itemEnded(item)
+            player.advance(manual: false)
+        }
+        observe(.AVPlayerItemFailedToPlayToEndTime, item) { $0.itemFailed(id) }
+        observe(.AVPlayerItemPlaybackStalled, item) { player in
+            guard player.isPlaying, let track = player.current, track.id == id, player.isStale(track) else { return }
+            player.install(track, play: true, refresh: true)
+        }
         statusObserver = item.publisher(for: \.status).receive(on: DispatchQueue.main).sink { [weak self] status in
             guard status == .failed else { return }
-            MainActor.assumeIsolated {
-                guard let self, self.current?.id == id else { return }
-                if let id, self.itemFactory != nil, self.retriedID != id, let track = self.current {
-                    self.retriedID = id
-                    self.install(track, play: self.isPlaying, refresh: true)
-                    return
-                }
-                self.failedTrackID = id
-                self.isPlaying = false
-                self.updateNowPlaying()
-            }
+            MainActor.assumeIsolated { self?.itemFailed(id) }
         }
+    }
+
+    private func observe(_ name: Notification.Name, _ item: AVPlayerItem, _ action: @escaping @MainActor (PlayerService) -> Void) {
+        itemObservers.append(NotificationCenter.default.addObserver(forName: name, object: item, queue: .main) { [weak self] _ in
+            Task { @MainActor in
+                if let self { action(self) }
+            }
+        })
+    }
+
+    private func removeItemObservers() {
+        for observer in itemObservers { NotificationCenter.default.removeObserver(observer) }
+        itemObservers = []
+    }
+
+    /// One retry with fresh credentials per song and minute for a factory item, then the song counts as failed.
+    private func itemFailed(_ id: String?) {
+        guard !installing, let track = current, track.id == id, failedTrackID != id else { return }
+        let justRetried = retried.map { $0.id == track.id && Date().timeIntervalSince($0.at) < Self.retryWindow } ?? false
+        if factory(for: track) != nil, !justRetried, canPlay(track) {
+            retried = (track.id, Date())
+            install(track, play: isPlaying, refresh: true)
+            return
+        }
+        failedWhilePlaying = isPlaying
+        isPlaying = false
+        failedTrackID = track.id
+        updateNowPlaying()
     }
 
     private func itemEnded(_ item: AVPlayerItem) {

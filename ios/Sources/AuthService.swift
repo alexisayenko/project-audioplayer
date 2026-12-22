@@ -46,11 +46,11 @@ final class AuthService: NSObject, ObservableObject {
         error = nil
     }
 
-    /// A bearer token that is valid for at least a minute, refreshed silently when possible.
+    /// A bearer token that is valid for at least `minimumLife` seconds, refreshed silently when possible.
     /// Returns nil when signed out, offline, or an Apple token has expired (the API token is the fallback).
-    func validToken() async -> String? {
+    func validToken(minimumLife: TimeInterval = 60) async -> String? {
         guard let s = session else { return nil }
-        if s.expiry.timeIntervalSinceNow > 60 { return s.idToken }
+        if s.expiry.timeIntervalSinceNow > minimumLife { return s.idToken }
         if s.provider == .google, let refresh = s.refreshToken, await refreshGoogle(refresh) {
             return session?.idToken
         }

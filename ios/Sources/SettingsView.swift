@@ -111,8 +111,8 @@ struct SettingsView: View {
             }
             .accessibilityElement(children: .combine)
             rule
-            row("Download over mobile data") {
-                Toggle("Download over mobile data", isOn: $settings.useMobileData).labelsHidden().toggleStyle(DSSwitchStyle())
+            row("Use mobile data") {
+                Toggle("Use mobile data", isOn: $settings.useMobileData).labelsHidden().toggleStyle(DSSwitchStyle())
             }
             .accessibilityElement(children: .combine)
             if settings.hasCustomConnection {

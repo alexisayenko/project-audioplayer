@@ -55,6 +55,7 @@ struct RootView: View {
     @EnvironmentObject var library: LibraryStore
     @EnvironmentObject var anon: AnonDownloader
     @EnvironmentObject var listening: ListeningStore
+    @EnvironmentObject var streaming: StreamingPlayback
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var playlists = PlaylistStore()
     @StateObject private var albums = AlbumStore()
@@ -105,6 +106,7 @@ struct RootView: View {
                 menuOpen = false
             }
         }
+        .listToast($streaming.notice)
         .sensoryFeedback(.selection, trigger: selectTick)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }

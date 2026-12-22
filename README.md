@@ -8,7 +8,7 @@ rules and docs subtree, described under Structure below.
 
 Electrophone, a personal audio player: search YouTube (or paste a YouTube or SoundCloud link), download a song's audio via a
 private server (from the web UI or the iOS app), manage the catalog and stream audio in the web UI. The
-iOS app adds offline listening via "download to device"
+iOS app adds offline listening via "download to device" and streams songs that are not on the phone
 (Library, Add, Playback, Settings). Look: the Electrophone design system ([`docs/brand/`](docs/brand/)).
 iOS: TestFlight internal testing only. Web: open signup (Google or Apple), per-user library and storage, quotas ([ADR-0012](docs/tech/decisions.md)).
 

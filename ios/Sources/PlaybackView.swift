@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct PlaybackView: View {
+    @EnvironmentObject private var streaming: StreamingPlayback
     @EnvironmentObject var player: PlayerService
     @EnvironmentObject var library: LibraryStore
     @ScaledMetric(relativeTo: .body) private var menuIcon: CGFloat = 20
@@ -65,8 +66,8 @@ struct PlaybackView: View {
             }
         }
         .sheet(isPresented: $showTags) {
-            TagPickerSheet(tracks: library.tracks) { picks in
-                let n = player.addTagged(picks, from: library.tracks)
+            TagPickerSheet(tracks: library.songs.filter { streaming.canPlay($0) }) { picks in
+                let n = player.addTagged(picks, from: library.songs.filter { streaming.canPlay($0) })
                 toast = n == 0 ? "No new songs for these tags" : "Added \(n) \(n == 1 ? "song" : "songs")"
             }
         }
@@ -360,7 +361,7 @@ private struct QueueSheet: View {
     }
 }
 
-/// Pick tags from the songs on the phone and add every matching song to the queue.
+/// Pick tags from the songs that can play now and add every matching song to the queue.
 private struct TagPickerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var picks: [String] = []
@@ -373,7 +374,7 @@ private struct TagPickerSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Space.space3) {
-                    if groups.isEmpty { Text("No tags on the phone yet.").font(T.body).foregroundStyle(DS.Color.inkMuted) }
+                    if groups.isEmpty { Text("No tags yet.").font(T.body).foregroundStyle(DS.Color.inkMuted) }
                     ForEach(groups) { g in
                         SectionLabel(g.name)
                         FlowLayout {

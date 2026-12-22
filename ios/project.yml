@@ -136,6 +136,7 @@ targets:
           - PlayRecorder.swift
           - QueueAdvance.swift
           - ServerLink.swift
+          - ServerStream.swift
           - ScaledIcon.swift
           - ServiceIcons.swift
           - ShufflePick.swift

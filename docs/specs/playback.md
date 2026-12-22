@@ -8,6 +8,8 @@ Code: `web/js/player.js` (UI, audio, persistence), `web/js/queue-logic.js`
 [scrollbar](../product/wireframes/playback-v3-scrollbar.png). Product
 description: [`../product/screens.md`](../product/screens.md) section 3. Status values reflect code read on 2026-10-13; the web layout follows the Electrophone web artboards (WEB-014, WEB-016); the wireframes above are the older four-card layout and are history for layout.
 
+iOS streaming of songs that are not on the phone: IOS-140 to IOS-144 in [ios.md](ios.md) (ADR-0052).
+
 ## Two independent playback contexts (ADR-0043)
 
 Status: agreed target on 2026-10-22, **not implemented**; implementation is
