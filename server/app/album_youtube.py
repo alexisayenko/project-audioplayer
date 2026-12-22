@@ -26,11 +26,10 @@ MAX_SUGGESTED_GENRES = 4
 log = logging.getLogger(__name__)
 _FULL_ALBUM = r"(?:(?:full|complete|entire|whole)\s+)?(?:album|lp|ep)"
 _NOISE_GROUP = re.compile(rf"(?<!\s)\s*[\(\[]\s*{_FULL_ALBUM}(?:\s+(?:stream|version|playlist))?\s*[\)\]]", re.I)
-_NOISE_TAIL = re.compile(r"(?<![\s\-–—:|])[\s\-–—:|]+(?:full|complete|entire|whole)\s+(?:album|lp|ep)(?:\s+stream)?\s*$", re.I)
+_NOISE_TAIL = re.compile(r"(?<=[\s\-–—:|])(?:full|complete|entire|whole)\s+(?:album|lp|ep)(?:\s+stream)?\s*$", re.I)
 _NOISE_WORDS = r"(?:official(?:\s+(?:audio|video|music\s+video|album|lyric\s+video|visualizer))?|hd|hq|4k|lyrics?|audio|full\s+(?:album\s+)?stream)"
 _NOISE_TAGS = re.compile(rf"(?<!\s)\s*[\(\[]\s*{_NOISE_WORDS}\s*[\)\]]", re.I)
-_SEP = re.compile(r"(?<!\s)\s+[-–—]\s+")
-_TOPIC = re.compile(r"(?<!\s)\s+-\s+topic$", re.I)
+_SEP = re.compile(r"\s[-–—]\s")
 _OPENER = re.compile(r"[\(\[]")
 _CLOSER = re.compile(r"[\)\]]")
 _IGNORED_BRACKET = re.compile(r"^\s*(?:mono|stereo|bonus track|\d{4}\s+(?:mix|version))\s*$", re.I)
@@ -39,7 +38,30 @@ _DESC_YEAR = re.compile(r"(?:released?|release date|℗|©|year)\D{0,15}((?:19|2
 _ROUND_YEAR = r"(?:19|20)\d{2}"
 _ROUND_REMASTER = r"(?:\d{4}\s+)?re-?master(?:ed)?(?:\s+\d{4})?"
 _TRAIL_ROUND = re.compile(rf"(?<!\s)\s*\(\s*({_ROUND_YEAR}|{_ROUND_REMASTER})\s*\)\s*$", re.I)
-_TRAIL_YEAR = re.compile(r"(?<![\s,\-–—])[\s,\-–—]+(?:19|20)\d{2}$")
+_TRAIL_YEAR = re.compile(r"(?<=[\s,\-–—])(?:19|20)\d{2}$")
+
+
+def _cut_tail(text: str, pattern: re.Pattern[str], junk: str) -> str:
+    """`text` without the match of `pattern` and the run of whitespace and `junk` characters before it."""
+    found = pattern.search(text)
+    if not found:
+        return text
+    end = found.start()
+    while end and (text[end - 1].isspace() or text[end - 1] in junk):
+        end -= 1
+    return text[:end]
+
+
+def strip_topic(name: str) -> str:
+    """A channel name without its " - Topic" ending."""
+    if name[-5:].lower() != "topic":
+        return name
+    head = name[:-5]
+    dash = head.rstrip()
+    if len(dash) == len(head) or not dash.endswith("-"):
+        return name
+    rest = dash[:-1].rstrip()
+    return name if len(rest) == len(dash) - 1 else rest
 
 
 def guess_year(title: Any, description: Any = None) -> int | None:
@@ -65,7 +87,7 @@ def _clean_album(text: str) -> str:
         text = _strip_trail_square(text)
         text = _TRAIL_ROUND.sub("", text)
         if not re.fullmatch(r"(?:19|20)\d{2}", text.strip()):
-            text = _TRAIL_YEAR.sub("", text)
+            text = _cut_tail(text, _TRAIL_YEAR, ",-–—")
         text = text.strip()
     return text
 
@@ -92,13 +114,15 @@ def guess_type(title: Any, description: Any = None) -> str:
 def guess(title: Any, uploader: Any, description: Any = None) -> dict[str, Any]:
     year = guess_year(title, description)
     kind = guess_type(title, description)
-    text = _NOISE_TAGS.sub("", _NOISE_TAIL.sub("", _NOISE_GROUP.sub("", str(title or "")))).strip(" -–—|:")
+    text = _NOISE_TAGS.sub("", _cut_tail(_NOISE_GROUP.sub("", str(title or "")), _NOISE_TAIL, "-–—:|")).strip(" -–—|:")
     channel = str(uploader or "").strip()
     parts = _SEP.split(text, maxsplit=1)
+    if len(parts) == 2:
+        parts = [parts[0].rstrip(), parts[1].lstrip()]
     if len(parts) == 2 and all(p.strip() for p in parts):
         artist, album = parts[0].strip(), _clean_album(parts[1].strip())
     elif channel and text:
-        artist, album = (_TOPIC.sub("", channel).strip() or None), _clean_album(text)
+        artist, album = (strip_topic(channel).strip() or None), _clean_album(text)
     else:
         artist, album = None, _clean_album(text)
     return {"artist": artist, "album": album or None, "year": year, "type": kind}
@@ -291,7 +315,7 @@ def _own_artists(entry: dict[str, Any], uploader: str) -> list[str]:
     """The artists parsed from the video title; the uploader channel alone does not count (the album artist replaces it)."""
     names = [str(a) for a in entry["mainArtists"] if str(a).strip()]
     channel = credit_title.fold(uploader)
-    topic_free = credit_title.fold(_TOPIC.sub("", uploader))
+    topic_free = credit_title.fold(strip_topic(uploader))
     if names and channel and [credit_title.fold(a) for a in names] in ([channel], [topic_free]):
         return []
     return names
@@ -445,6 +469,37 @@ def _request_payload(body: dict[str, Any], selected: list[dict[str, Any]], list_
         raise HTTPException(status_code=exc.status, detail={"code": exc.code, "key": exc.key} if exc.key else exc.code) from exc
 
 
+def _resolve_ids(selected: list[dict[str, Any]], songs: list[dict[str, Any]], have: dict[str, str]) -> tuple[dict[int, str], dict[int, str]]:
+    """(positions linked to a named library song, the song id of every selected position)."""
+    by_id = {str(s.get("id")) for s in songs}
+    linked = {s["position"]: s["existing"] for s in selected if s.get("existing") and s["videoId"] not in have}
+    if any(sid not in by_id for sid in linked.values()):
+        raise _bad("unknown_song")
+    ids = {s["position"]: linked.get(s["position"]) or have.get(s["videoId"], s["videoId"]) for s in selected}
+    if len(set(ids.values())) != len(ids):
+        raise _bad("bad_selection")
+    return linked, ids
+
+
+def _refuse_duplicate(items: list[dict[str, Any]], source: dict[str, Any]) -> None:
+    found = albums.find_source(items, source)
+    if found:
+        raise HTTPException(status_code=409, detail={"code": "already_exists", "id": found["id"]})
+
+
+def _with_cover(uid: str, album: dict[str, Any], new_form: bool, body: dict[str, Any], cover_url: str | None, first_video: str, fresh_ids: list[str]) -> dict[str, Any]:
+    """The committed album with its cover stored, as the response presents it."""
+    if not new_form:
+        return album_covers.present_one(uid, album_covers.auto(uid, album))
+    from . import album_preview
+
+    album_preview.store_cover(uid, album, cover_url, extractor.cover_url(first_video))
+    if body.get("coverToSongs") is True:
+        album_covers.apply_to_new_songs(uid, album["id"], fresh_ids)
+    album = next((a for a in albums.load(deps.albums_path(uid)) if a["id"] == album["id"]), album)
+    return album_covers.present_one(uid, album)
+
+
 def commit(uid: str, owner: bool, body: dict[str, Any], songs: list[dict[str, Any]]) -> dict[str, Any]:
     list_id = _playlist_ref(body.get("playlistUrl"))
     playlist_link = albums._stored_link("youtube", body.get("playlistUrl")) or urlclean.playlist_url(list_id)
@@ -453,18 +508,10 @@ def commit(uid: str, owner: bool, body: dict[str, Any], songs: list[dict[str, An
     payload, mapping, cover_url = _request_payload(body, selected, list_id, playlist_link)
     payload["links"] = {**payload["links"], "youtube": playlist_link}
     have = _song_ids(songs)
-    by_id = {str(s.get("id")) for s in songs}
-    linked = {s["position"]: s["existing"] for s in selected if s.get("existing") and s["videoId"] not in have}
-    if any(sid not in by_id for sid in linked.values()):
-        raise _bad("unknown_song")
-    ids = {s["position"]: linked.get(s["position"]) or have.get(s["videoId"], s["videoId"]) for s in selected}
-    if len(set(ids.values())) != len(ids):
-        raise _bad("bad_selection")
+    linked, ids = _resolve_ids(selected, songs, have)
     fresh = [s for s in selected if s["videoId"] not in have and s["position"] not in linked]
     with users.user_lock(uid):
-        existing = albums.find_source(albums.load(deps.albums_path(uid)), payload["source"])
-    if existing:
-        raise HTTPException(status_code=409, detail={"code": "already_exists", "id": existing["id"]})
+        _refuse_duplicate(albums.load(deps.albums_path(uid)), payload["source"])
     if not owner and len(songs) + len(fresh) > limits.max_songs():
         raise HTTPException(status_code=409, detail="library_full_songs")
     views, channel = _views(uid, owner, list_id, songs, fresh)
@@ -473,9 +520,7 @@ def commit(uid: str, owner: bool, body: dict[str, Any], songs: list[dict[str, An
         _create(uid, _with_album_artist(_with_track(entry, s) if new_form else entry, payload["artist"], channel), payload)
     with deps.tx(uid, "albums commit"):
         items = albums.load(deps.albums_path(uid))
-        dup = albums.find_source(items, payload["source"])
-        if dup:
-            raise HTTPException(status_code=409, detail={"code": "already_exists", "id": dup["id"]})
+        _refuse_duplicate(items, payload["source"])
         if len(items) >= albums.MAX_ALBUMS:
             raise HTTPException(status_code=409, detail="album_limit")
         album = albums.build(payload, {a["id"] for a in items})
@@ -485,16 +530,7 @@ def commit(uid: str, owner: bool, body: dict[str, Any], songs: list[dict[str, An
         albums.save(deps.albums_path(uid), [album, *items])
         own = {have[s["videoId"]]: " & ".join(s["artists"]) for s in selected if new_form and s["videoId"] in have and s.get("artists")}
         fill_songs(uid, album, [have[s["videoId"]] for s in selected if s["videoId"] in have], own)
-    if new_form:
-        from . import album_preview
-
-        album_preview.store_cover(uid, album, cover_url, extractor.cover_url(selected[0]["videoId"]))
-        if body.get("coverToSongs") is True:
-            album_covers.apply_to_new_songs(uid, album["id"], [s["videoId"] for s in fresh])
-        album = next((a for a in albums.load(deps.albums_path(uid)) if a["id"] == album["id"]), album)
-        album = album_covers.present_one(uid, album)
-    else:
-        album = album_covers.present_one(uid, album_covers.auto(uid, album))
+    album = _with_cover(uid, album, new_form, body, cover_url, selected[0]["videoId"], [s["videoId"] for s in fresh])
     return {
         "album": album,
         "songs": [{"position": s["position"], "songId": ids[s["position"]]} for s in selected],

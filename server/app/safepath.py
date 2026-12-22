@@ -17,6 +17,20 @@ def safe_join(base: Path, *parts: str) -> Path | None:
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
 
+def confined(raw: str | os.PathLike[str], bases: tuple[Path, ...]) -> Path:
+    """Resolved `raw` when it lies under one of `bases`, else UnsafePath."""
+    path = Path(raw).resolve()
+    for base in bases:
+        if path.is_relative_to(base.resolve()):
+            return path
+    raise UnsafePath(f"{os.fspath(raw)!r} is outside the allowed folders")
+
+
+def cli_bases(root: Path) -> tuple[Path, ...]:
+    """Where a developer CLI may read and write: the repo, the working, home and temp directories."""
+    return (root, Path.cwd(), Path.home(), Path(tempfile.gettempdir()))
+
+
 class UnsafePath(ValueError):
     """The path was refused; nothing was read or written."""
 

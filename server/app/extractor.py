@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from collections.abc import Callable
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import yt_dlp
 
@@ -92,7 +92,7 @@ def cover_url(video_id: str, artwork: str | None = None) -> str | None:
     """Where the cover comes from: ytimg for YouTube ids, the stored artwork URL for SoundCloud ones."""
     if source_of(video_id) == "soundcloud":
         return large_artwork(artwork)
-    return f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
+    return f"https://i.ytimg.com/vi/{quote(video_id, safe='')}/hqdefault.jpg"
 
 
 def _published_year(info: dict[str, Any]) -> int | None:

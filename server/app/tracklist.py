@@ -27,7 +27,9 @@ _NUM_TRACK = re.compile(r"track\s*(?:#\s*)?(\d{1,3})\s*(?:[:.)\-–—]\s*)?", r
 _NUM_DOT = re.compile(r"(\d{1,3})\s*[.)](?!\d)\s*")
 _NUM_DASH = re.compile(r"(\d{1,3})\s+[-–—]\s+")
 _LEAD_DASH = re.compile(r"[\[(]?(\d{1,3})[\])]?\s+[-–—]\s+(?=\S)")
-_LEAD_BARE = re.compile(r"(?:[\[(](\d{1,3})[\])]|(\d{1,3})(?:\s*/\s*\d{1,3})?)\s+(?=[^\W\d_])")
+_BRACKETED_NO = r"[\[(](\d{1,3})[\])]"
+_PLAIN_NO = r"(\d{1,3})(?:\s*/\s*\d{1,3})?"
+_LEAD_BARE = re.compile(rf"(?:{_BRACKETED_NO}|{_PLAIN_NO})\s+(?=[^\W\d_])")
 _SEP = re.compile(r"\s[-–—|]\s")
 _URL = re.compile(r"(?:https?://|www\.)\S+", re.I)
 _TOTAL = re.compile(r"(?:total|duration|length|runtime|full\s+length)\b", re.I)

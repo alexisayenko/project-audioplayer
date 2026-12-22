@@ -101,11 +101,11 @@ def _fail_job(job: dict[str, Any], out: Path | None, vid: str, exc: Exception) -
 def _fetch_cover(uid: str, vid: str, thumbnail: str | None) -> str | None:
     try:
         with tempfile.TemporaryDirectory() as tmp:
-            staged = Path(tmp) / f"{vid}.jpg"
+            staged = Path(tmp) / "cover.jpg"
             extractor.fetch_cover(vid, staged, thumbnail)
             data = staged.read_bytes()
         with deps.SYNC.exclusive() if deps.SYNC else contextlib.nullcontext():
-            write_bytes_atomic(deps.covers_dir(uid) / f"{vid}.jpg", data)
+            write_bytes_atomic(deps.covers_dir(uid) / os.path.basename(f"{vid}.jpg"), data)
     except Exception:
         return None
     return f"covers/{vid}.jpg"
@@ -115,7 +115,7 @@ def fetch_cover_bytes(uid: str, vid: str) -> bytes | None:
     """The automatic cover of a song, fetched and stored at covers/<id>.jpg; None when it cannot be fetched."""
     if _fetch_cover(uid, vid, None) is None:
         return None
-    return (deps.covers_dir(uid) / f"{vid}.jpg").read_bytes()
+    return (deps.covers_dir(uid) / os.path.basename(f"{vid}.jpg")).read_bytes()
 
 
 def _detect_bpm(path: Path, vid: str) -> float | None:

@@ -14,11 +14,10 @@ VARIOUS = "Various Artists"
 VARIOUS_HEADS = ("various", "various artists", "va")
 TYPES = albums.TYPES
 LINK_KINDS = ("discogs", "wikipedia", "rateyourmusic")
-_TOPIC = re.compile(r"(?<!\s)\s+-\s+topic$", re.I)
 
 
 def topic_free(name: Any) -> str:
-    return _TOPIC.sub("", str(name or "")).strip()
+    return album_youtube.strip_topic(str(name or "")).strip()
 
 
 def version_of(text: Any) -> dict[str, Any] | None:
@@ -60,18 +59,22 @@ def album_out(source_title: str, hint: dict[str, Any], artist: str, cover: str |
     return {"title": album_title(source_title, hint, artist)[: albums.MAX_TEXT], "albumArtist": artist, "type": hint["type"], "year": hint["year"], "coverUrl": cover}
 
 
+def _matched_release(hint: dict[str, Any], links: dict[str, str | None], info: dict[str, Any] | None, count: int) -> tuple[dict[str, Any] | None, bool]:
+    """The release of the description link when it agrees with the guess, else (without a link) the exact master match; True marks the latter."""
+    if info and album_youtube.matches_guess(hint, info):
+        links["discogs"] = info["url"]
+        return info, False
+    if links["discogs"] is None and (found := album_youtube.auto_match(hint, count)):
+        links["discogs"] = found["url"]
+        return found, True
+    return None, False
+
+
 def describe(hint: dict[str, Any], description: Any, listing: list[dict[str, Any]]) -> dict[str, Any]:
     """Links from the description, the Discogs release they name or the one exact master match, and suggested genres, for a guess and tracks [{position, title, durationS}]. The returned `hint` takes a matched release's artist, title, year and type; `cover` is that release's image (else None); `options` are the full search candidates (empty when a release matched) and `candidates` their compact form."""
     links = album_youtube.description_links(description)
     info = album_youtube.release_info(links["discogs"]) if links["discogs"] else None
-    auto = False
-    if info and album_youtube.matches_guess(hint, info):
-        links["discogs"] = info["url"]
-    elif links["discogs"] is None and (info := album_youtube.auto_match(hint, len(listing))):
-        links["discogs"] = info["url"]
-        auto = True
-    else:
-        info = None
+    info, auto = _matched_release(hint, links, info, len(listing))
     if info:
         hint = {"artist": info["artist"] or hint["artist"], "album": info["title"], "year": info["year"] or hint["year"], "type": info["type"] or hint["type"]}
     options: list[dict[str, Any]] = []

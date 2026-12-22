@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "server"))
 
-from app import features  # noqa: E402
+from app import features, safepath  # noqa: E402
 
 
 def main(argv=None):
@@ -18,11 +18,13 @@ def main(argv=None):
     ap.add_argument("--out", help="output file; stdout when omitted")
     ap.add_argument("--deploys", help="deploys.json state file to use; none by default")
     a = ap.parse_args(argv)
-    repo = Path(a.repo)
-    data = features.build(repo, features.load_json(a.deploys, []) if a.deploys else [], features.load_json(repo / "docs" / "releases-map.json", {}))
+    allowed = safepath.cli_bases(ROOT)
+    repo = safepath.confined(a.repo, allowed)
+    deploys = features.load_json(safepath.confined(a.deploys, allowed), []) if a.deploys else []
+    data = features.build(repo, deploys, features.load_json(repo / "docs" / "releases-map.json", {}))
     text = json.dumps(data, indent=1) + "\n"
     if a.out:
-        Path(a.out).write_text(text, encoding="utf-8")
+        safepath.confined(a.out, allowed).write_text(text, encoding="utf-8")
     else:
         sys.stdout.write(text)
     return 0

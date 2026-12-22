@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "server" / "data"
 sys.path.insert(0, str(ROOT / "server"))
-from app import genre_vocab as gv  # noqa: E402
+from app import genre_vocab as gv, safepath  # noqa: E402
 
 LEVELS_NAME = "genre_levels.json"
 FILES = (LEVELS_NAME, "genre_discogs.json", "genre_extras.json")
@@ -40,10 +40,12 @@ def dump(doc: dict) -> str:
 
 
 def from_git(rev: str, name: str) -> dict:
-    out = subprocess.run(["git", "-C", str(ROOT), "show", f"{rev}:server/data/{name}"], capture_output=True, text=True, encoding="utf-8")
-    if out.returncode:
-        raise SystemExit(f"cannot read {name} at {rev}: {out.stderr.strip()}")
-    return json.loads(out.stdout)
+    spec = f"{rev}:server/data/{name}\n".encode()
+    out = subprocess.run(["git", "-C", str(ROOT), "cat-file", "--batch"], input=spec, capture_output=True)
+    header, _, body = out.stdout.partition(b"\n")
+    if out.returncode or header.split()[1:2] != [b"blob"]:
+        raise SystemExit(f"cannot read {name} at {rev}: {(out.stderr or header).decode(errors='replace').strip()}")
+    return json.loads(body[: int(header.split()[2])].decode("utf-8"))
 
 
 def groups_of(doc: dict) -> list[str]:
@@ -286,7 +288,7 @@ def main() -> None:
     base = json.loads((safe_base_dir(a.base_dir) / LEVELS_NAME).read_text(encoding="utf-8")) if a.base_dir else from_git(a.base, LEVELS_NAME)
     text = review(base, levels, a.base_dir or a.base)
     if a.out:
-        Path(a.out).write_text(text, encoding="utf-8")
+        safepath.confined(a.out, safepath.cli_bases(ROOT)).write_text(text, encoding="utf-8")
     sys.stdout.write(text)
     if a.command != "report" and not a.dry_run:
         print("\nwritten: server/data/genre_levels.json, genre_discogs.json, genre_extras.json. Next: run the server tests (tests/test_genre_*.py).")

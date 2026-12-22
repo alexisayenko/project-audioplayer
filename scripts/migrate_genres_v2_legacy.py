@@ -45,19 +45,27 @@ def vocab_rows() -> dict[str, dict]:
     for name, e in v.entries.items():
         if name in MIGRATED:
             continue
-        if name in levels:
-            syn, shown = levels[name]["synonyms"], levels[name]["display"]
-        elif name in forms:
-            syn, shown = forms[name]["synonyms"], forms[name].get("display")
-        else:
-            syn, shown = fam_syn.get(e.family, []), e.family
-        parents = []
-        for p in e.parents:
-            t = v.by_key.get(gv.vkey(p))
-            if t and t in v.entries and t not in parents:
-                parents.append(t)
-        rows[name] = {"name": shown if shown and len(shown) <= 60 else display(name), "synonyms": list(syn), "parents": parents, "raw_parents": list(e.parents)}
+        syn, shown = _texts(name, e, levels, forms, fam_syn)
+        rows[name] = {"name": shown if shown and len(shown) <= 60 else display(name), "synonyms": list(syn), "parents": _parents(v, e), "raw_parents": list(e.parents)}
     return rows
+
+
+def _texts(name: str, e, levels: dict, forms: dict, fam_syn: dict):
+    """(synonyms, display name) of a v1 entry."""
+    if name in levels:
+        return levels[name]["synonyms"], levels[name]["display"]
+    if name in forms:
+        return forms[name]["synonyms"], forms[name].get("display")
+    return fam_syn.get(e.family, []), e.family
+
+
+def _parents(v, e) -> list[str]:
+    parents = []
+    for p in e.parents:
+        t = v.by_key.get(gv.vkey(p))
+        if t and t in v.entries and t not in parents:
+            parents.append(t)
+    return parents
 
 
 def split(text: str):
@@ -69,14 +77,7 @@ def split(text: str):
     return lines, c0, c1, g0, g1
 
 
-def main() -> None:
-    lines, c0, c1, g0, g1 = split(FILE.read_text(encoding="utf-8"))
-    clines = [l.rstrip(",") for l in lines[c0 + 1 : c1] if '"id": "legacy"' not in l]
-    glines = [l.rstrip(",") for l in lines[g0 + 1 : g1] if '"legacy": true' not in l]
-    curated = [json.loads(l) for l in glines]
-    rows = vocab_rows()
-    names = sorted(rows, key=lambda n: (rows[n]["name"].casefold(), n))
-    used = {g["id"] for g in curated} | {"legacy"}
+def legacy_ids(rows: dict, names: list[str], used: set[str]) -> dict[str, str]:
     ids = {}
     for n in names:
         base = "legacy-" + (slug(rows[n]["name"]) or slug(n) or "genre")
@@ -85,32 +86,52 @@ def main() -> None:
             cand, i = f"{base}-{i}", i + 1
         used.add(cand)
         ids[n] = cand
+    return ids
+
+
+def legacy_row(n: str, rows: dict, ids: dict, level) -> dict:
+    """The legacy row of a v1 genre; `level(parent)` builds a parent first and gives its level."""
+    parents = [p for p in rows[n]["parents"] if p in ids and p != n]
+    kept = [ids[p] for p in dict.fromkeys(parents)]
+    known = {gv.vkey(x) for x in rows}
+    dropped = [p for p in dict.fromkeys(rows[n]["raw_parents"]) if gv.vkey(p) not in known]
+    levels = [level(p) for p in parents]
+    if not kept:
+        kept, levels = ["legacy"], [1]
+    row = {"id": ids[n], "name": rows[n]["name"], "level": 1 + min(levels), "cluster": "legacy", "parents": kept, "v1": n}
+    if rows[n]["synonyms"]:
+        row["synonyms"] = rows[n]["synonyms"]
+    if dropped:
+        row["legacyParents"] = dropped
+    row["legacy"] = True
+    return row
+
+
+def legacy_rows(rows: dict, names: list[str], ids: dict) -> dict[str, dict]:
     out, state = {}, {}
 
     def build(n: str) -> dict:
-        if n in out:
-            return out[n]
-        if state.get(n) == 1:
-            raise SystemExit(f"cycle in v1 data at {n!r}")
-        state[n] = 1
-        kept = [ids[p] for p in dict.fromkeys(rows[n]["parents"]) if p in ids and p != n]
-        known = {gv.vkey(x) for x in rows}
-        dropped = [p for p in dict.fromkeys(rows[n]["raw_parents"]) if gv.vkey(p) not in known]
-        levels = [build(p)["level"] for p in rows[n]["parents"] if p in ids and p != n]
-        if not kept:
-            kept, levels = ["legacy"], [1]
-        row = {"id": ids[n], "name": rows[n]["name"], "level": 1 + min(levels), "cluster": "legacy", "parents": kept, "v1": n}
-        if rows[n]["synonyms"]:
-            row["synonyms"] = rows[n]["synonyms"]
-        if dropped:
-            row["legacyParents"] = dropped
-        row["legacy"] = True
-        out[n] = row
-        state[n] = 2
-        return row
+        if n not in out:
+            if state.get(n) == 1:
+                raise SystemExit(f"cycle in v1 data at {n!r}")
+            state[n] = 1
+            out[n] = legacy_row(n, rows, ids, lambda p: build(p)["level"])
+        return out[n]
 
     for n in names:
         build(n)
+    return out
+
+
+def main() -> None:
+    lines, c0, c1, g0, g1 = split(FILE.read_text(encoding="utf-8"))
+    clines = [l.rstrip(",") for l in lines[c0 + 1 : c1] if '"id": "legacy"' not in l]
+    glines = [l.rstrip(",") for l in lines[g0 + 1 : g1] if '"legacy": true' not in l]
+    curated = [json.loads(l) for l in glines]
+    rows = vocab_rows()
+    names = sorted(rows, key=lambda n: (rows[n]["name"].casefold(), n))
+    ids = legacy_ids(rows, names, {g["id"] for g in curated} | {"legacy"})
+    out = legacy_rows(rows, names, ids)
     cl = clines + ["  " + json.dumps(CLUSTER, ensure_ascii=False)]
     gl = glines + [line(LEGACY)] + [line(out[n]) for n in names]
     new = lines[: c0 + 1] + [l + "," for l in cl[:-1]] + [cl[-1]] + lines[c1 : g0 + 1] + [l + "," for l in gl[:-1]] + [gl[-1]] + lines[g1:]

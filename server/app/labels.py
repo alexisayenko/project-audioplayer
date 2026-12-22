@@ -9,7 +9,7 @@ MAX_LABELS = 10
 MAX_LABEL = 100
 _SPACES = re.compile(r"\s+")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
-_DISAMBIG = re.compile(r"\s*\(\d+\)$")
+_DISAMBIG = re.compile(r"\(\d+\)$")
 _NOISE = frozenset({"not on label", "self-released", "self released", "selfreleased", "no label", "unknown label", "unknown"})
 _NOT_ON_LABEL = "not on label"
 
@@ -66,7 +66,7 @@ def from_discogs(names: Any) -> list[str]:
     items = names if isinstance(names, (list, tuple)) else []
     kept = []
     for item in items:
-        name = _DISAMBIG.sub("", _name(item))
+        name = _DISAMBIG.sub("", _name(item)).rstrip()
         if name and not _is_noise(name):
             kept.append(name)
     return tidy(kept)

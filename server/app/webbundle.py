@@ -22,12 +22,23 @@ def enabled() -> bool:
     return os.environ.get("AUDIO_WEB_BUNDLE", "1").strip().lower() not in ("0", "false", "no", "off")
 
 
+def _inside(root: Path, rel: str) -> str | None:
+    """The real path of `rel` under `root`; None when it leaves it."""
+    base = os.path.realpath(root)
+    path = os.path.realpath(os.path.join(base, rel))
+    return path if path.startswith(base + os.sep) else None
+
+
 def source_digest(root: Path, modules: list[str], sheets: list[str]) -> str:
     """SHA-256 over the web/js modules the app bundle was built from (sorted by path, listed in the manifest) and the stylesheets in link order; the same value scripts/build-web.mjs writes."""
     digest = hashlib.sha256()
     for rel in [*sorted(modules), *sheets]:
         digest.update(f"{rel}\0".encode())
-        digest.update((root / rel).read_bytes())
+        path = _inside(root, rel)
+        if path is None:
+            raise OSError(f"{rel} is outside the web folder")
+        with open(path, "rb") as f:
+            digest.update(f.read())
         digest.update(b"\0")
     return digest.hexdigest()
 
@@ -44,7 +55,8 @@ def _load(root: Path) -> dict | None:
         needed = [manifest["css"], manifest["entry"], manifest["icons"], *manifest["tier1"], *manifest["tier2"]]
     except (KeyError, TypeError, OSError):
         return None
-    if not all((root / rel).is_file() for rel in needed):
+    paths = [_inside(root, rel) for rel in needed]
+    if not all(path is not None and os.path.isfile(path) for path in paths):
         log.warning("web bundle is incomplete; serving the unbundled files")
         return None
     return manifest
