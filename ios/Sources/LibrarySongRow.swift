@@ -98,6 +98,11 @@ struct LibrarySongRow: View {
         }
     }
 
+    private var coverSidePadding: CGFloat {
+        if typeSize.isAccessibilitySize { return 0 }
+        return trackNumber != nil ? DS.Space.space2 : DS.Space.space3
+    }
+
     private var coverButton: some View {
         Button(action: play) {
             CoverImage(source: track.thumbnail).frame(width: cover, height: cover)
@@ -111,7 +116,7 @@ struct LibrarySongRow: View {
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: DS.Radius.radiusSm)).opacity(noAudio ? DS.Opacity.dim : 1)
-                .padding(.horizontal, typeSize.isAccessibilitySize ? 0 : (trackNumber != nil ? DS.Space.space2 : DS.Space.space3))
+                .padding(.horizontal, coverSidePadding)
                 .padding(.vertical, typeSize.isAccessibilitySize ? 0 : rowPad).contentShape(Rectangle())
         }.buttonStyle(LibraryCoverPressStyle())
     }

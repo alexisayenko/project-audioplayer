@@ -79,8 +79,8 @@ struct AlbumsView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(spacing: 0) {
-                    if typeSize.isAccessibilitySize {
-                        if !store.albums.isEmpty { LibrarySearchField(text: $search, placeholder: "Search albums, artists, tracks").padding(.top, DS.Space.space2) }
+                    if typeSize.isAccessibilitySize, !store.albums.isEmpty {
+                        LibrarySearchField(text: $search, placeholder: "Search albums, artists, tracks").padding(.top, DS.Space.space2)
                     }
                     content.padding(.top, typeSize.isAccessibilitySize ? DS.Space.space3 : 0)
                 }.padding(.horizontal, DS.Space.space4).padding(.top, DS.Space.space3).padding(.bottom, DS.Space.space4)

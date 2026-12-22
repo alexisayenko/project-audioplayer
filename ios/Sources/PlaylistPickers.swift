@@ -104,7 +104,7 @@ struct PlaylistPickerSheet: View {
         .alert("New playlist", isPresented: $creating) {
             TextField("Name", text: $newName)
             Button("Create") { create() }
-            Button("Cancel", role: .cancel) {}
+            Button("Cancel", role: .cancel) { /* the alert closes itself */ }
         }
     }
 

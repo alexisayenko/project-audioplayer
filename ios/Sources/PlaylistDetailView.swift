@@ -35,7 +35,7 @@ struct PlaylistDetailView: View {
             .alert("Rename playlist", isPresented: $renaming) {
                 TextField("Name", text: $renameText)
                 Button("Rename") { rename() }
-                Button("Cancel", role: .cancel) {}
+                Button("Cancel", role: .cancel) { /* the alert closes itself */ }
             }
             .confirmationDialog("Delete \"\(detail?.name ?? "")\"?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete playlist", role: .destructive) { delete() }

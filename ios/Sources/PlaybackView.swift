@@ -110,13 +110,14 @@ struct PlaybackView: View {
 
     private func titleBlock(onCover: Bool) -> some View {
         let big = typeSize.isAccessibilitySize
+        let coverSubtitleLines = big ? 3 : 2
         return VStack(alignment: .leading, spacing: 2) {
             Text(current?.title ?? "Nothing playing").font(T.title)
                 .foregroundStyle(onCover ? DS.Color.surface : DS.Color.ink)
                 .lineLimit(onCover ? 3 : nil)
             Text(current.map(subtitle) ?? "Pick a song in Library.")
                 .foregroundStyle(onCover ? DS.Color.surface.opacity(0.8) : DS.Color.inkMuted)
-                .font(T.body).lineLimit(onCover ? (big ? 3 : 2) : nil)
+                .font(T.body).lineLimit(onCover ? coverSubtitleLines : nil)
         }
         .fixedSize(horizontal: false, vertical: !onCover)
         .frame(maxWidth: .infinity, alignment: .leading)

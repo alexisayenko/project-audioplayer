@@ -39,22 +39,14 @@ struct Album: Codable, Identifiable, Hashable {
     var genres: [String]?
     var type: String?
     var coverUrl: String?
-    var tracks: [AlbumTrack]
+    var tracks: [AlbumTrack] = []
     var created_at: String?
 
-    init(id: String, title: String, artist: String? = nil, year: Int? = nil, genres: [String]? = nil, type: String? = nil,
-         coverUrl: String? = nil, tracks: [AlbumTrack] = [], created_at: String? = nil) {
-        self.id = id
-        self.title = title
-        self.artist = artist
-        self.year = year
-        self.genres = genres
-        self.type = type
-        self.coverUrl = coverUrl
-        self.tracks = tracks
-        self.created_at = created_at
-    }
+    enum CodingKeys: String, CodingKey { case id, title, artist, year, genres, type, coverUrl, tracks, created_at }
+}
 
+/// In an extension so the memberwise initialiser stays.
+extension Album {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -67,8 +59,6 @@ struct Album: Codable, Identifiable, Hashable {
         tracks = (try? c.decodeIfPresent([AlbumTrack].self, forKey: .tracks)) ?? []
         created_at = try? c.decodeIfPresent(String.self, forKey: .created_at)
     }
-
-    enum CodingKeys: String, CodingKey { case id, title, artist, year, genres, type, coverUrl, tracks, created_at }
 }
 
 enum AlbumSort: String, CaseIterable, Identifiable {

@@ -297,8 +297,10 @@ struct LibraryView: View {
                     Button("Play next") { playNext(track) }
                     Button(queued ? "Remove from queue" : "Add to queue") { toggleQueued(track) }
                 }
-                if signedIn { Button("Edit") { editing = ServerSong(track) } }
-                if signedIn { Button("Add to playlist") { playlistSongs = [track.id] } }
+                if signedIn {
+                    Button("Edit") { editing = ServerSong(track) }
+                    Button("Add to playlist") { playlistSongs = [track.id] }
+                }
                 if signedIn && !onPhone && !transferring {
                     if track.onServer != false { Button("Download") { download(track) } }
                     else { Button("Get audio") { getAudio(track) } }
@@ -317,8 +319,10 @@ struct LibraryView: View {
             if track.onServer != false { Button { download(track) } label: { Label("Download", systemImage: "arrow.down.circle") } }
             else { Button { getAudio(track) } label: { Label("Get audio", systemImage: "arrow.down.circle") } }
         }
-        if signedIn { Button { editing = ServerSong(track) } label: { Label("Edit", systemImage: "pencil") } }
-        if signedIn { Button { playlistSongs = [track.id] } label: { Label("Add to playlist", systemImage: "music.note.list") } }
+        if signedIn {
+            Button { editing = ServerSong(track) } label: { Label("Edit", systemImage: "pencil") }
+            Button { playlistSongs = [track.id] } label: { Label("Add to playlist", systemImage: "music.note.list") }
+        }
         if signedIn && onPhone && !current && track.localOnly != true {
             Button(role: .destructive) { removing = track } label: { Label("Remove from iPhone", systemImage: "iphone.slash") }
         }

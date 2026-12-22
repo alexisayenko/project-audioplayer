@@ -42,12 +42,12 @@ struct PlaylistsView: View {
         .alert("New playlist", isPresented: $creating) {
             TextField("Name", text: $newName)
             Button("Create") { create() }
-            Button("Cancel", role: .cancel) {}
+            Button("Cancel", role: .cancel) { /* the alert closes itself */ }
         }
         .alert("Rename playlist", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Name", text: $renameText)
             Button("Rename") { rename() }
-            Button("Cancel", role: .cancel) {}
+            Button("Cancel", role: .cancel) { /* the alert closes itself */ }
         }
         .confirmationDialog("Delete \"\(deleting?.name ?? "")\"?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                             titleVisibility: .visible) {

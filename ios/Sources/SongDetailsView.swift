@@ -135,7 +135,11 @@ struct SongDetailsView: View {
             idleTitle = pausing ? "Pause" : "Play"
             symbol = pausing ? "pause.fill" : "play.fill"
         } else {
-            idleTitle = noAudio ? "No audio yet" : (typeSize.isAccessibilitySize ? "Download" : "Download to iPhone")
+            if noAudio {
+                idleTitle = "No audio yet"
+            } else {
+                idleTitle = typeSize.isAccessibilitySize ? "Download" : "Download to iPhone"
+            }
             symbol = "arrow.down.circle"
         }
         let title = progress.map { "\(preparing ? "Fetching" : "Downloading") \(Int(min(1, max(0, $0)) * 100))%" } ?? idleTitle

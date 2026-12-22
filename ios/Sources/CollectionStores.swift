@@ -12,7 +12,7 @@ enum CollectionCache {
             .appendingPathComponent("collections", isDirectory: true)
     }
 
-    static func read<T: Codable>(_ type: T.Type, _ name: String) -> (account: String, value: T)? {
+    static func read<T: Codable>(_: T.Type, _ name: String) -> (account: String, value: T)? {
         guard let data = try? Data(contentsOf: directory.appendingPathComponent(name + ".json")),
               let snap = try? JSONDecoder().decode(Snapshot<T>.self, from: data) else { return nil }
         return (snap.account, snap.value)

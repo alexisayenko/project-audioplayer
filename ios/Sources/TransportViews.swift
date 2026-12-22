@@ -14,6 +14,11 @@ struct TransportKeyStyle: ButtonStyle {
         }
     }
 
+    private func opacity(pressed: Bool) -> Double {
+        if !enabled { return 0.4 }
+        return pressed ? 0.75 : 1
+    }
+
     func makeBody(configuration: Configuration) -> some View {
         let lit: Bool = { if case .lit = kind { return true }; return false }()
         let ghost: Bool = { if case .ghost = kind { return true }; return false }()
@@ -35,7 +40,7 @@ struct TransportKeyStyle: ButtonStyle {
                         .fill(on ? DS.Color.accentTint : Color.clear)
                 }
             }
-            .opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
+            .opacity(opacity(pressed: configuration.isPressed))
     }
 }
 
