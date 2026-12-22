@@ -1,5 +1,6 @@
 package com.alexisayenko.audioplayer.android.data.api
 
+import com.alexisayenko.audioplayer.android.model.Album
 import com.alexisayenko.audioplayer.android.model.Preview
 import java.io.Closeable
 import java.io.IOException
@@ -13,10 +14,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.HttpUrl
@@ -234,6 +237,16 @@ class ApiClient(
     suspend fun usage(): ServerUsage {
         val raw = send(request(Endpoints.ME_USAGE), 15)
         return read { json.decodeFromString<ServerUsage>(raw) }
+    }
+
+    /**
+     * `GET /albums` (API-250): the account's albums with their tracks. An entry that cannot be read is left out, so one
+     * odd album never hides the others.
+     */
+    suspend fun albums(): List<Album> {
+        val raw = send(request(Endpoints.ALBUMS), 60)
+        val list = read { json.parseToJsonElement(raw) as? JsonArray ?: throw SerializationException("albums is not a list") }
+        return list.mapNotNull { item -> runCatching { json.decodeFromJsonElement<Album>(item) }.getOrNull() }
     }
 
     /** `GET /tags`: the tags in use with their counts. */

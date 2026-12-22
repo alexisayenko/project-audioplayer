@@ -11,6 +11,8 @@ import com.alexisayenko.audioplayer.android.auth.Account
 import com.alexisayenko.audioplayer.android.auth.CredentialManagerGoogle
 import com.alexisayenko.audioplayer.android.auth.GoogleAccount
 import com.alexisayenko.audioplayer.android.auth.TokenStore
+import com.alexisayenko.audioplayer.android.data.Albums
+import com.alexisayenko.audioplayer.android.data.AlbumRepository
 import com.alexisayenko.audioplayer.android.data.AppSettings
 import com.alexisayenko.audioplayer.android.data.Library
 import com.alexisayenko.audioplayer.android.data.LibraryRepository
@@ -82,7 +84,8 @@ open class App : Application() {
 
         PlaybackService.environment = Playback(library, loader, settings.serverUrl, api)
         val player = MediaPlayerController(applicationContext)
-        graph = Graph(library, player, account, settings)
+        val albums = AlbumRepository(api, account, library, File(filesDir, "albums.json"), scope)
+        graph = Graph(library, albums, player, account, settings)
 
         // Covers of downloaded songs are fetched ahead so they show offline (AND-022).
         scope.launch {
@@ -113,6 +116,7 @@ open class App : Application() {
 
     private class Graph(
         override val library: Library,
+        override val albums: Albums,
         override val player: PlayerController,
         override val account: Account,
         override val settings: AppSettings,

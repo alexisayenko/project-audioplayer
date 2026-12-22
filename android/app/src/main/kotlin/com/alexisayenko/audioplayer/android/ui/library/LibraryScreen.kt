@@ -109,14 +109,15 @@ private val LibraryFacet.icon
  *
  * A tap plays the listed songs that are on the phone, starting at the tapped one (the current song toggles pause);
  * a tap on a song that is not on the phone opens its details. A long press opens the row's menu. Pulling down syncs
- * the catalog. [onAdd] opens the Add form; [onEdit] opens the song form for a song.
+ * the catalog. [onAdd] opens the Add form; [onEdit] opens the song form for a song. [modeSwitch] is the "Songs | Albums"
+ * switch of `LibraryHome`, drawn pinned under the header.
  *
  * The query lives in saved state, so search, filters and sort survive a menu switch. Listening counts are not read
  * on Android yet: the list is filtered and sorted with an empty listening map, so "Never listened" keeps every song
  * and "Last listened" is offered only once that data exists.
  */
 @Composable
-fun LibraryScreen(onAdd: () -> Unit, onEdit: (Song) -> Unit) {
+fun LibraryScreen(onAdd: () -> Unit, onEdit: (Song) -> Unit, modeSwitch: (@Composable () -> Unit)? = null) {
     val graph = LocalAppGraph.current
     val library = graph.library
     val player = graph.player
@@ -209,6 +210,7 @@ fun LibraryScreen(onAdd: () -> Unit, onEdit: (Song) -> Unit) {
                     if (signedIn) onAdd() else selectTab(AppTab.Settings)
                 })
             }
+            modeSwitch?.invoke()
             PullToRefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = refresh,

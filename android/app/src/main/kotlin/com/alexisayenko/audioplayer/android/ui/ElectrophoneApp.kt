@@ -24,7 +24,7 @@ import com.alexisayenko.audioplayer.android.LocalAppGraph
 import com.alexisayenko.audioplayer.android.model.Song
 import com.alexisayenko.audioplayer.android.playback.MediaPlayerController
 import com.alexisayenko.audioplayer.android.playback.PlaybackEvent
-import com.alexisayenko.audioplayer.android.ui.library.LibraryScreen
+import com.alexisayenko.audioplayer.android.ui.library.LibraryHome
 import com.alexisayenko.audioplayer.android.ui.playback.PlaybackScreen
 import com.alexisayenko.audioplayer.android.ui.settings.SettingsScreen
 import com.alexisayenko.audioplayer.android.ui.shell.AppShell
@@ -86,7 +86,7 @@ fun ElectrophoneApp(graph: AppGraph, sharedLink: String? = null, onSharedLinkTak
             }
 
             AppShell(
-                library = { LibraryScreen(onAdd = { addLink = null; addOpen = true }, onEdit = { editing = it }) },
+                library = { LibraryHome(onAdd = { addLink = null; addOpen = true }, onEdit = { editing = it }) },
                 playback = { PlaybackScreen() },
                 settings = { SettingsScreen() },
             )

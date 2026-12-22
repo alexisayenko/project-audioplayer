@@ -7,7 +7,7 @@ Requirement IDs in this file use the area `AND` and the format of the [specs REA
 ## 0. Concept
 
 - What it is: the iOS app for an Android phone. The same server (`https://electrophone.cc`), the same account, the same catalog and audio files, the same Library, Playback, Add/Edit and Settings, built natively in Kotlin with Jetpack Compose, Media3 and WorkManager, with the Electrophone look from the shared design tokens.
-- What it is not: not a web wrapper, not a cross-platform rewrite, not a streaming client like the Mac app (ADR-0029), not a Play Store product. No social or discovery features. The later screens (Playlists, Albums, Statistics, Tools, Drafts, visualizer, Genres map, share links, anonymous add) come only after the core job is verified on a device.
+- What it is not: not a web wrapper, not a cross-platform rewrite, not a streaming client like the Mac app (ADR-0029), not a Play Store product. No social or discovery features. Albums and Download album are built (section 3.8). The later screens (Playlists, Statistics, Tools, Drafts, visualizer, Genres map, share links, anonymous add) come only after the core job is verified on a device.
 - Who it is for: the owner and the people with an Android phone who sign in with Google (open signup within quotas, ADR-0012); Apple sign-in on Android is a later phase. Question NA in [task-0127](../tasks/task-0127.md) names the first user and the Android version.
 - How it relates to the others: the server does not change for v1 (one new Android OAuth client in Google Cloud, no new endpoint); the data shapes are the iOS ones (`library.json`, `phone-index.json`, song state `onServer` plus local file); the look comes from the same `tokens.json` through the same script (ADR-0009); the web stays catalog-only; the Mac stays streaming-only.
 - Key principle (CLAUDE.md): playback and offline reliability beat features. A screen earns a place in v1 only if it helps download, store or play songs. Offline playback never depends on sign-in (IOS-014 applies unchanged).
@@ -31,7 +31,7 @@ Key principle check: P0 to P2 is v1; P3 and later wait for a device-verified v1.
 | Settings (account, storage, auto-download, mobile data) | yes | P2 | account and download behaviour |
 | YouTube text search in Add | question NE | P3 | iOS keeps it secondary (IOS-023) |
 | Playlists | later | P3 | lists, not reliability; iOS has them (task-0058) |
-| Albums and Download album | later | P3 | bulk download, after per-song download is proven (task-0120) |
+| Albums and Download album | built (section 3.8) | P3 | bulk download through the per-song path (task-0120) |
 | Apple sign-in on Android | later | P3 | needs a server redirect endpoint (question NC) |
 | Statistics, Tools (Live BPM, metronome) | later | P4 | analysis and utilities |
 | Drafts | later | P4 | catalog entry, no playback gain |
@@ -105,7 +105,7 @@ Android:
 
 - AND-032 MUST: Library is a `LazyColumn` with the iOS row anatomy and states; the search field and chip row scroll with the list; pull to refresh runs the catalog sync; the long-press menu becomes a bottom sheet with the same actions ("Remove from phone" instead of "Remove from iPhone"). Status: built, not run on a device
 - AND-033 MUST: the row download state is driven by WorkManager's `WorkInfo` for the song's unique work name (waiting, fetching on server, copying with percent, paused for the hourly limit with the minutes left, failed with Retry) and by the file's presence for "on phone"; the state is derived, never stored (ADR-0010). Status: built, not run on a device
-- AND-034 MUST: the "Songs | Albums" switch (IOS-031), Drafts and Playlists entries are not shown until their phases are built; the Library has no empty placeholder tabs. Status: built, not run on a device
+- AND-034 MUST: Drafts and Playlists entries are not shown until their phases are built; the Library has no empty placeholder tabs. The "Songs | Albums" switch is built (section 3.8). Status: built, not run on a device
 
 ### 3.3 Song details (P1)
 
@@ -144,7 +144,19 @@ Android:
 
 ### 3.7 Later screens
 
-Playlists (PLS-102), Albums and Download album (the iOS "Albums" section, task-0120), Statistics (STT-100), Tools (IOS-091, task-0113), Drafts (ADR-0032), visualizer, Genres map, Music theory, share links and the anonymous add are not specified for Android here; each gets its AND lines when its phase opens, after v1 is verified on a device. Their order is question NF.
+Albums and Download album are built (section 3.8). Playlists (PLS-102), Statistics (STT-100), Tools (IOS-091, task-0113), Drafts (ADR-0032), visualizer, Genres map, Music theory, share links and the anonymous add are not specified for Android here; each gets its AND lines when its phase opens, after v1 is verified on a device. Their order is question NF.
+
+### 3.8 Albums and Download album (P3)
+
+iOS reference: IOS-098 (the "Songs | Albums" switch and the Albums grid), IOS-099 (the album screen), IOS-100 (the download plan and the run), [library.md](library.md) (the album rules), API-250 (`GET /albums`), API-046 (`GET /me/usage`), task-0120.
+
+Android (code in `ui/library/LibraryHome.kt` and `AlbumScreen.kt`, `data/Albums.kt`, `logic/AlbumLogic.kt`):
+
+- AND-110 MUST: the Library has the switch "Songs | Albums" pinned under its header; each mode keeps its search, filters and sort while the other shows. Albums is a grid of covers (two columns, one at large text) with the title and "N/M · K on phone" (tracks linked to a library song out of all, and how many of those are on the phone), search over title, artist, genres and track titles, Sort by (Recently added, Title, Artist, Year, Tracks, Length) with reverse, and the filter "On phone" (every linked track is on the phone). Signed in the albums come from `GET /albums`, read when the Library opens, on an account change and on pull to refresh; the last list is kept in `filesDir/albums.json` for the account that read it and shown with an offline note when the read fails. The cover is the album's own, else its first linked song's. Signed out nothing is read from the server (AND-002): the Albums list holds only what the songs on the phone say, one album per `album` name (case and accents ignored), and the switch shows only when at least one such album exists. Status: built, not run on a device
+- AND-111 MUST: the album screen shows the cover, "Artist · year", "N tracks, 1 h 04 min" ("~" when some tracks have no length), "In library N of M · K on phone" and the tracks in album order: a linked track is a Library row (a tap plays the album's phone songs from it, or opens Song details when it is not on the phone; Download and Retry work as in the Library), an unlinked track is a muted row with its number, title and length. Play starts the album's songs that are on the phone in album order, Shuffle turns shuffle on and starts them, Queue appends them; the toast counts the tracks skipped because they are not on the phone. Back (header button and system back) returns to the grid. Status: built, not run on a device
+- AND-112 MUST: "Download album (N)" (signed in, N linked tracks neither on the phone nor already queued; disabled while the server is unreachable) opens the plan sheet of IOS-100: "12 tracks, 3 on the phone, 9 to fetch, about 85 MB", the linked count when some tracks are not linked, "N server fetches left this hour", the tracks that wait for the hourly limit and the reason when the plan is blocked (storage full or too small). Download hands the plan's songs to the existing per-song queue in album order (`Library.download`, AND-050 to AND-055); there is no album-level runner, so the caps, the Range resume, the hourly-limit pause (AND-052) and survival of process death are the per-song ones. The album's card ("Downloading: N of M on the phone", the pause line, Cancel) is derived from the per-song transfers and nothing is stored per album. Status: built, not run on a device
+
+Differences from iOS: signed out iOS has no Albums mode, Android shows the albums derived from the phone's songs; album rows show no track number; Download album is a full-width button under the transport keys, not a round icon; there is no per-album run with a result card and "stopped after repeated errors" (each song retries or fails on its own, a failed track shows Retry in its row); the downloads continue with the app closed (WorkManager), where the iOS run needs the app open; album covers are not fetched ahead for offline use; Add missing tracks (IOS-101) is not built.
 
 ## 4. Downloads and storage
 
