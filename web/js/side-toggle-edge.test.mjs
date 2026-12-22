@@ -11,7 +11,7 @@ test('the sidebar toggle is a small rounded-square surface button straddling the
   assert.match(r, /border-radius: var\(--radius-sm\)/);
   assert.match(r, /background-color: var\(--surface\)/);
   assert.match(r, /border: var\(--stroke-hairline\) solid var\(--line\)/);
-  assert.match(css, /^\s+\.side-toggle \{ margin-right: calc\(-1 \* \(var\(--space-4\) \+ var\(--stroke-hairline\) \/ 2 \+ var\(--control-sm\) \/ 2\)\); \}/m);
+  assert.match(r, /margin-right: calc\(-1 \* \(var\(--space-4\) \+ var\(--stroke-hairline\) \/ 2 \+ var\(--control-sm\) \/ 2\)\);/);
   assert.doesNotMatch(css, /side-collapsed \.side-toggle \{[^}]*margin/);
   assert.match(r, /margin-block: 0 calc\(-1 \* var\(--control-sm\)\)/);
 });

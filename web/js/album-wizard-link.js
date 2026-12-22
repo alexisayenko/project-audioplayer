@@ -7,6 +7,11 @@ import {
   OFFLINE_MESSAGE,
 } from './album-wizard-model.js';
 
+function readErrorText(ex, video) {
+  if (unreachable(ex)) return offline() ? OFFLINE_MESSAGE : 'The server could not be reached. Check the connection and try again.';
+  return video ? previewErrorText(ex) : youtubeErrorText(ex);
+}
+
 export const RESTART_MESSAGE = 'Start over from this link? Your edits to the album and tracks will be replaced.';
 const PLAYLIST_EMPTY = 'This playlist has no playable videos.';
 
@@ -28,11 +33,6 @@ export function mountLink(ctx) {
     if (confirming) { confirming = false; fetchBtn.textContent = 'Fetch'; fetchBtn.removeAttribute('aria-label'); ctx.say(''); }
   });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ctx.submit(); } });
-
-  function readErrorText(ex, video) {
-    if (unreachable(ex)) return offline() ? OFFLINE_MESSAGE : 'The server could not be reached. Check the connection and try again.';
-    return video ? previewErrorText(ex) : youtubeErrorText(ex);
-  }
 
   async function read(c) {
     const video = c.kind === 'video';

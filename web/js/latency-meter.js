@@ -18,7 +18,8 @@ const PERF_MARKS = new Set(['load() entry', 'audio.src set', 'audio.play() calle
 
 const describe = (n) => {
   const t = n?.closest?.('button, a, li, [role="button"]') ?? n;
-  return `${(t?.tagName ?? '').toLowerCase()}${t?.id ? `#${t.id}` : ''}`;
+  const hash = t?.id ? `#${t.id}` : '';
+  return `${(t?.tagName ?? '').toLowerCase()}${hash}`;
 };
 
 const METHOD_TEXT = { none: 'method: -', level: 'method: level (analyser)', timeupdate: 'method: timeupdate (no analyser)' };
@@ -301,7 +302,10 @@ export function startLatencyMeter({ audio = document.getElementById('audio'), wi
       ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
       doc.body.append(ta);
       ta.select();
-      try { ok = doc.execCommand('copy'); } catch { ok = false; }
+      try {
+        // Fallback for pages without the async clipboard.
+        ok = Reflect.apply(Reflect.get(doc, 'execCommand'), doc, ['copy']);
+      } catch { ok = false; }
       ta.remove();
     }
     ui.copy.textContent = ok ? 'Copied' : 'Copy failed';

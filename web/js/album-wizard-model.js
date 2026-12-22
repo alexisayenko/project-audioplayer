@@ -129,7 +129,23 @@ export function splitDiscTitle(title, artist = '') {
 }
 
 const fullKey = (s) => plain(s);
-const baseKey = (s) => plain(String(s ?? '').replaceAll(/[([][^)\]]*[)\]]/g, ' '));
+// Each bracketed part (opener up to the next closer) becomes a space, in one pass.
+function unbracketed(text) {
+  const opener = /[([]/g;
+  const closer = /[)\]]/g;
+  let out = '';
+  let last = 0;
+  for (let open = opener.exec(text); open; open = opener.exec(text)) {
+    closer.lastIndex = open.index + 1;
+    if (!closer.exec(text)) break;
+    out += `${text.slice(last, open.index)} `;
+    last = closer.lastIndex;
+    opener.lastIndex = last;
+  }
+  return out + text.slice(last);
+}
+
+const baseKey = (s) => plain(unbracketed(String(s ?? '')));
 
 export function matchTracks(src, disc) {
   const out = new Map();

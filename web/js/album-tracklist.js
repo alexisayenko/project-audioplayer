@@ -1,7 +1,18 @@
 const TOTAL = /^total(?:\s+(?:length|time|duration|runtime))?\s*(?:[:=-]\s*)?(\d{1,3}:\d{2}(?::\d{2})?)\s*$/i;
-const TAIL = /(?:^|[\s|–—-])[([]?\s*(\d{1,3}:\d{2}(?::\d{2})?)\s*(?:[)\]]\s*)?$/;
+const TAIL = /(\d{1,3}:\d{2}(?::\d{2})?)\s*(?:[)\]]\s*)?$/;
 const LEAD = /^\s*\d+\s*(?:[.)]\s*|-\s+|\s+)/;
 const SPLIT = /(?<!\s)\s+[-–—]\s+/;
+
+// Where the text before an end-of-line time stops; null when the time is glued to other text.
+function headEnd(line, at) {
+  const head = line.slice(0, at).trimEnd();
+  if (head.endsWith('(') || head.endsWith('[')) {
+    const before = head.slice(0, -1);
+    if (before === '' || /[\s|–—-]$/.test(before)) return Math.max(before.length - 1, 0);
+  }
+  if (/[|–—-]$/.test(head)) return head.length - 1;
+  return head === '' || head.length < at ? head.length : null;
+}
 
 export function parseDuration(text) {
   const parts = String(text ?? '').trim().split(':').map(Number);
@@ -22,9 +33,10 @@ export function parseTrackList(text) {
     let rest = line;
     let length = null;
     const m = TAIL.exec(rest);
-    if (m) {
+    const end = m ? headEnd(rest, m.index) : null;
+    if (end !== null) {
       length = parseDuration(m[1]);
-      if (length !== null) rest = rest.slice(0, m.index).trim();
+      if (length !== null) rest = rest.slice(0, end).trim();
     }
     rest = rest.replace(LEAD, '').trim();
     let artist = '';

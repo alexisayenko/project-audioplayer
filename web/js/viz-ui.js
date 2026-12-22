@@ -113,6 +113,8 @@ export function initVisualizer({
   dock.className = 'viz-dock';
   dock.dataset.theme = 'dark';
   $('viz-full').dataset.theme = 'dark';
+  $('viz-full').setAttribute('role', 'dialog');
+  $('viz-full-canvas').setAttribute('aria-hidden', 'true');
   $('viz-corner').classList.add('t-micro');
   document.body.append(dock);
   const button = $('mini-viz');

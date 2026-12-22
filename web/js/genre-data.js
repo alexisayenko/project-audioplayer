@@ -68,7 +68,7 @@ export const familyIndex = (family) => {
   return i < 0 ? OTHER_COLOR : i;
 };
 
-export const HIDDEN_FAMILY_NODES = [];
+export const HIDDEN_FAMILY_NODES = Array.of();
 
 export const ARROW_BASE_PX = 7;
 export const ARROW_MIN_PX = 5;

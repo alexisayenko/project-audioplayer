@@ -1,6 +1,9 @@
 import { positionToTime, keyTime, fraction, usableDuration, valueText, clock } from './scrub.js';
 
+const SLIDER = { role: 'slider', tabindex: '-1', 'aria-label': 'Seek', 'aria-valuemin': '0', 'aria-valuemax': '0', 'aria-valuenow': '0', 'aria-valuetext': '0:00 of 0:00', 'aria-disabled': 'true' };
+
 export function attachScrubber(node, { duration, time, onSeek, onPreview }) {
+  for (const [name, value] of Object.entries(SLIDER)) node.setAttribute(name, value);
   let dragging = false;
   let target = 0;
   let pointer = null;
