@@ -4,6 +4,7 @@ What shipped, newest first. One line each; the web UI and server are live at htt
 
 ## 2026-12-22 (built, not released)
 
+- Web (built, not deployed): "Add N songs" from a YouTube playlist requests the audio of the added songs when "Auto-download songs" is on, like the single Add (ADD-155).
 - iOS (built in source, not compiled or run; task-0128, ADR-0052): songs that are not on the phone play by streaming from the server when signed in; a song with no audio is fetched on the server when tapped; "Use mobile data" covers streaming.
 
 ## 2026-11-12 (Android, Google Play internal testing)

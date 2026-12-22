@@ -7,6 +7,7 @@ globalThis.location = { hash: '', href: 'http://localhost/', host: 'localhost' }
 const { store } = await import('./store.js');
 const { playlistImport } = await import('./playlist-import.js');
 const { openAdd } = await import('./add.js');
+const { autodl } = await import('./autodl.js');
 
 const LINK = { kind: 'playlist', id: 'PLabc', video: null, url: 'https://www.youtube.com/playlist?list=PLabc' };
 const id = (n) => `v${String(n).padStart(10, '0')}`;
@@ -237,6 +238,20 @@ test('Add sends one catalog save per ticked song, in order, then marks them Adde
   assert.match(imp.node.querySelector('.imp-msg').textContent, /Added 3 songs/);
   assert.equal(imp.node.querySelector('progress').hidden, true);
   assert.equal(imp.node.isConnected, true, 'the view stays open');
+  imp.destroy();
+});
+
+test('with auto-download on, the added songs are queued for download after the saves; refused ones are not', async () => {
+  localStorage.setItem('ap2.autodl', '1');
+  const { imp, calls } = await mount({ add: (b) => (b.url.endsWith(id(5)) ? { status: 422, body: { detail: 'genre is not in the list' } } : { status: 201, body: { id: b.url.slice(-11), song: { id: b.url.slice(-11) } } }) });
+  addBtn(imp).click();
+  await done(imp);
+  const urls = calls.map((c) => c.url);
+  assert.equal(urls.includes(`/songs/${id(1)}/audio`), true);
+  assert.equal(urls.includes(`/songs/${id(5)}/audio`), false);
+  assert.ok(urls.indexOf(`/songs/${id(1)}/audio`) > urls.lastIndexOf('/songs'));
+  localStorage.setItem('ap2.autodl', '0');
+  autodl.cancel([id(1)]);
   imp.destroy();
 });
 

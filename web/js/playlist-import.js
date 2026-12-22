@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { autodl, autoDownloadOn } from './autodl.js';
 import { store } from './store.js';
 import { el, fmtTime, toast } from './dom.js';
 import { icon } from './icons.js';
@@ -254,6 +255,7 @@ export function playlistImport({ link, onBack, onSingle }) {
         if (!destroyed) swapRow(row.id);
       },
     });
+    if (autoDownloadOn() && res.added.length) autodl.request(res.added.map((a) => a.song?.id ?? a.id));
     if (destroyed) return;
     if (res.added.length) await store.refresh().catch(() => {});
     progress.hidden = true;
