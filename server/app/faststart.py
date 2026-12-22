@@ -95,19 +95,22 @@ def _shift(buf: bytearray, start: int, end: int, delta: int) -> None:
         if kind in CONTAINERS:
             _shift(buf, body, pos + size, delta)
         elif kind in (b"stco", b"co64"):
-            count = struct.unpack_from(">I", buf, body + 4)[0]
-            wide = kind == b"co64"
-            width = 8 if wide else 4
-            if body + 8 + count * width > pos + size:
-                raise Unsupported("chunk table is longer than its atom")
-            fmt = ">Q" if wide else ">I"
-            for i in range(count):
-                at = body + 8 + i * width
-                value = struct.unpack_from(fmt, buf, at)[0] + delta
-                if not wide and value > U32:
-                    raise Unsupported("32-bit chunk offset overflow")
-                struct.pack_into(fmt, buf, at, value)
+            _shift_table(buf, body, pos + size, kind == b"co64", delta)
         pos += size
+
+
+def _shift_table(buf: bytearray, body: int, end: int, wide: bool, delta: int) -> None:
+    count = struct.unpack_from(">I", buf, body + 4)[0]
+    width = 8 if wide else 4
+    if body + 8 + count * width > end:
+        raise Unsupported("chunk table is longer than its atom")
+    fmt = ">Q" if wide else ">I"
+    for i in range(count):
+        at = body + 8 + i * width
+        value = struct.unpack_from(fmt, buf, at)[0] + delta
+        if not wide and value > U32:
+            raise Unsupported("32-bit chunk offset overflow")
+        struct.pack_into(fmt, buf, at, value)
 
 
 def _copy(src: BinaryIO, dst: BinaryIO, start: int, end: int) -> None:

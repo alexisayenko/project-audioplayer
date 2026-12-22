@@ -44,9 +44,10 @@ def test_enabled_only_off_for_zero(monkeypatch):
     assert migration.enabled("AUDIO_X")
 
 
-def test_base_dir_follows_the_git_data_repo(root, monkeypatch, tmp_path_factory):
+def test_base_dir_follows_the_git_data_repo(root, monkeypatch, tmp_path):
     assert migration.base_dir() == root
-    repo = tmp_path_factory.mktemp("repo")
+    repo = tmp_path / "repo"
+    repo.mkdir()
     monkeypatch.setattr(deps, "SYNC", type("Sync", (), {"data_repo": repo})())
     assert migration.user_backup("backups-x", "u1") == repo / "backups-x" / "u1" / "library.json"
 

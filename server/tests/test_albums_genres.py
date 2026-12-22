@@ -78,7 +78,8 @@ def test_synonyms_resolve_and_sources_dedupe_in_order(client, wiki):
 def test_a_disambiguation_or_wrong_artist_page_is_refused(client, wiki):
     wiki["pages"]["Twisted (Hallucinogen album)"] = DISAMBIGUATION
     body = ask(client, discogs=["Ambient"]).json()
-    assert body["wikipediaPage"] is None and body["searchError"] is None
+    assert body["wikipediaPage"] is None
+    assert body["searchError"] is None
     assert pairs(body) == [("Ambient", "discogs", "ambient")]
     album_genres._cache.clear()
     wiki["pages"]["Twisted (Hallucinogen album)"] = OTHER_ARTIST
@@ -121,7 +122,8 @@ def test_an_unexpected_exception_never_raises(client, wiki, monkeypatch):
 
     monkeypatch.setattr(album_genres, "_lookup", boom)
     r = ask(client)
-    assert r.status_code == 200 and r.json()["searchError"] == "wikipedia_failed"
+    assert r.status_code == 200
+    assert r.json()["searchError"] == "wikipedia_failed"
 
 
 def test_rym_text_parsing():

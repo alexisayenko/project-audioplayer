@@ -48,7 +48,8 @@ def test_old_albums_without_the_key_read_as_empty(tmp_path):
     path = tmp_path / "albums.json"
     path.write_text(json.dumps({"albums": [{"id": "alb_00000001", "tracks": []}, {"id": "alb_00000002", "tracks": [], "labels": [" A ", "a", 3]}]}), encoding="utf-8")
     first, second = albums.load(path)
-    assert first["labels"] == [] and second["labels"] == ["A"]
+    assert first["labels"] == []
+    assert second["labels"] == ["A"]
     assert albums.summary(first)["labels"] == []
 
 
@@ -153,7 +154,8 @@ def test_discogs_search_rows_carry_cleaned_labels_and_masters_none_until_resolve
     fake["data"]["releases/9001"] = {**MAIN, "year": 1996}
     fake["masters"] = []
     rows = client.post("/albums/discogs/search", json={"artist": "Delta Aquarids", "title": "Total Eclipse"}, headers=H).json()["candidates"]
-    assert rows and rows[0]["kind"] == "release"
+    assert rows
+    assert rows[0]["kind"] == "release"
     assert rows[0]["labels"] == ["Blue Room Released", "Phonokol"]
     assert rows[0]["label"] == "Blue Room Released"
     fake["masters"] = [MASTER_HIT]

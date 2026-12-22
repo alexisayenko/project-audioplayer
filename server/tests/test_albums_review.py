@@ -84,13 +84,16 @@ def test_commit_fills_only_empty_fields_of_existing_songs(client, yt):
     assert client.patch(f"/songs/{A}", json={"releaseYear": 1999}, headers=H).status_code == 200
     assert client.delete(f"/albums/{album_id}", headers=H).status_code == 200
     before = library_ids(client)
-    assert before[A]["albums"] == ["Seed"] and before[B]["releaseYear"] is None
+    assert before[A]["albums"] == ["Seed"]
+    assert before[B]["releaseYear"] is None
     fallback = {"title": "Second", "artist": "Derango", "year": 2004, "genres": ["psytrance"]}
     r = post_commit(client, commit_body(sel((1, A, "Intro", 60), (2, B, "Tumult Part I", 245)), fallback=fallback))
     assert r.status_code == 201, r.text
     after = library_ids(client)
-    assert after[A]["albums"] == ["Seed"] and after[A]["releaseYear"] == 1999
-    assert after[B]["albums"] == ["Seed"] and after[B]["releaseYear"] == 2004
+    assert after[A]["albums"] == ["Seed"]
+    assert after[A]["releaseYear"] == 1999
+    assert after[B]["albums"] == ["Seed"]
+    assert after[B]["releaseYear"] == 2004
     assert genres_of(after[A]) == genres_of(after[B]) == ["psytrance"]
 
 
@@ -103,7 +106,8 @@ def test_link_song_fills_empty_fields_and_never_overwrites(client, discogs, yt):
     assert client.put(f"/albums/{album['id']}/tracks/1/song", json={"songId": A}, headers=H).status_code == 200
     assert client.put(f"/albums/{album['id']}/tracks/2/song", json={"songId": B}, headers=H).status_code == 200
     songs = library_ids(client)
-    assert songs[A]["releaseYear"] == 2004 and songs[B]["releaseYear"] == 1990
+    assert songs[A]["releaseYear"] == 2004
+    assert songs[B]["releaseYear"] == 1990
     assert songs[A]["albums"] == ["Seed"]
     assert genres_of(songs[A]) == sorted(expected)
 
@@ -129,7 +133,8 @@ def test_preview_genres_come_from_the_best_candidate(client, hallu, discogs):
     discogs["data"]["releases/77001"] = {**HALLU_RELEASE, "styles": ["Psy-Trance", "Nonsense Style", "Goa Trance"], "genres": ["Electronic"]}
     body = pv(client).json()
     want = album_youtube.vocab_genres(["Psy-Trance", "Nonsense Style", "Goa Trance", "Electronic"], 4)
-    assert want and body["genres"] == want
+    assert want
+    assert body["genres"] == want
     assert "nonsense style" not in body["genres"]
     assert body["guess"]["type"] == "album"
 
@@ -144,4 +149,5 @@ def test_preview_genres_fall_back_to_musicbrainz_and_survive_failures(client, ha
 
     monkeypatch.setattr(album_youtube.genre_lookup, "suggest_tags", boom)
     r = pv(client)
-    assert r.status_code == 200 and r.json()["genres"] == []
+    assert r.status_code == 200
+    assert r.json()["genres"] == []

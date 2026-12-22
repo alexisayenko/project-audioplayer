@@ -149,17 +149,21 @@ def find(artist: Any, title: Any, year: Any = None, show_all: bool = False) -> d
         masters = _masters(who, name)
     except HTTPException as exc:
         return {"candidates": [], "searchError": _error(exc)}
-    releases: list[dict[str, Any]] = []
-    error = None
-    if not any(m["score"] >= album_youtube.BEST_MIN_SCORE for m in masters):
-        try:
-            releases = _single_releases(who, name, {m["id"] for m in masters})
-        except HTTPException as exc:
-            error = None if masters else _error(exc)
+    releases, error = _fallback_releases(who, name, masters)
     masters.sort(key=lambda c: (c["year"] != wanted if wanted else False, -c["score"], c["id"]))
     releases.sort(key=lambda c: (c["year"] != wanted if wanted else False, -c["score"], c["discogsId"]))
     out = [{k: v for k, v in m.items() if k != "score"} for m in masters] + album_youtube.public_candidates(releases)
     return {"candidates": out, "searchError": error if not out else None}
+
+
+def _fallback_releases(who: str, name: str, masters: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], str | None]:
+    """The releases without a master, looked up only when no master matches well."""
+    if any(m["score"] >= album_youtube.BEST_MIN_SCORE for m in masters):
+        return [], None
+    try:
+        return _single_releases(who, name, {m["id"] for m in masters}), None
+    except HTTPException as exc:
+        return [], None if masters else _error(exc)
 
 
 def _formats(detail: dict[str, Any]) -> list[Any]:
@@ -211,13 +215,22 @@ def resolve(kind: Any, ident: Any) -> dict[str, Any]:
         detail = _cached(f"masters/{ident}")
     except albums.AlbumError as exc:
         return _fail(exc)
+    return {"candidate": _master_candidate(ident, detail), "searchError": None}
+
+
+def _main_release(main: Any) -> dict[str, Any]:
+    if not _positive(main):
+        return {}
+    try:
+        return _cached(f"releases/{main}")
+    except Exception as exc:
+        log.warning("discogs main release failed: %s", type(exc).__name__)
+        return {}
+
+
+def _master_candidate(ident: int, detail: dict[str, Any]) -> dict[str, Any]:
     main = detail.get("main_release")
-    release: dict[str, Any] = {}
-    if _positive(main):
-        try:
-            release = _cached(f"releases/{main}")
-        except Exception as exc:
-            log.warning("discogs main release failed: %s", type(exc).__name__)
+    release = _main_release(main)
     tracks = _with_lengths(albums._flat_tracks(detail), albums._flat_tracks(release))
     genres = albums._genres({"genres": [*(detail.get("styles") or []), *(detail.get("genres") or [])]}) or albums._genres({"genres": [*(release.get("styles") or []), *(release.get("genres") or [])]})
     row = _row(ident, albums._artists(detail) or albums._artists(release), str(detail.get("title") or release.get("title") or ""), detail.get("year") or release.get("year"), tracks,
@@ -225,4 +238,4 @@ def resolve(kind: Any, ident: Any) -> dict[str, Any]:
     row["tracks"] = tracks
     row["labels"] = _label_names(release)
     row["label"] = (row["labels"] or [None])[0]
-    return {"candidate": row, "searchError": None}
+    return row

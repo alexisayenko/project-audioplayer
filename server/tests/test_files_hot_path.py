@@ -91,7 +91,8 @@ def test_index_hit_miss_and_invalidation_on_write(client, tmp_path):
     bump_library(tmp_path)
     second = songindex.get(path)
     assert second is not first
-    assert "zzzzzzzzzzz" in second.files and "zzzzzzzzzzz" not in first.files
+    assert "zzzzzzzzzzz" in second.files
+    assert "zzzzzzzzzzz" not in first.files
     assert songindex.get(path) is second
 
 
@@ -120,7 +121,8 @@ def test_index_follows_the_normalised_file_rule(tmp_path):
 
 def test_missing_library_is_an_empty_index(tmp_path):
     index = songindex.get(tmp_path / "nope" / "library.json")
-    assert index.files == {} and index.music_root == ""
+    assert index.files == {}
+    assert index.music_root == ""
 
 
 def test_delete_stops_serving_the_file_after_a_warm_cache(client, tmp_path):
@@ -181,6 +183,8 @@ def test_download_and_head_keep_working(client, tmp_path):
     assert full.status_code == 200
     assert "attachment" in full.headers["content-disposition"]
     head = client.head(f"/files/{VID}", headers=H)
-    assert head.status_code == 200 and head.headers["content-length"] == "10000"
+    assert head.status_code == 200
+    assert head.headers["content-length"] == "10000"
     probe = client.get(f"/files/{VID}", headers={**H, "Range": "bytes=0-1"})
-    assert probe.status_code == 206 and probe.content == b"aa"
+    assert probe.status_code == 206
+    assert probe.content == b"aa"

@@ -102,6 +102,18 @@ def clean_links(raw: Any) -> dict[str, str | None]:
     return out
 
 
+def _clean_year(year: Any) -> int | None:
+    if year is not None and (isinstance(year, bool) or not isinstance(year, int) or timeutil.valid_year(year) is None):
+        raise _bad("bad_album")
+    return year
+
+
+def _clean_genre_names(genres: Any) -> list[str] | None:
+    if genres is not None and (not isinstance(genres, list) or not all(isinstance(g, str) for g in genres)):
+        raise _bad("bad_album")
+    return genres
+
+
 def clean_album(raw: Any) -> dict[str, Any]:
     """The album of a commit validated: title, artist and a type are required (422 `bad_album`); year, vocabulary genres, label names (422 `bad_album` when malformed), an https cover and the three links are optional."""
     data = raw if isinstance(raw, dict) else {}
@@ -110,12 +122,8 @@ def clean_album(raw: Any) -> dict[str, Any]:
     kind = "mix" if data.get("type") == "DJ mix" else data.get("type")
     if not title or not artist or kind not in TYPES:
         raise _bad("bad_album")
-    year = data.get("year")
-    if year is not None and (isinstance(year, bool) or not isinstance(year, int) or timeutil.valid_year(year) is None):
-        raise _bad("bad_album")
-    genres = data.get("genres")
-    if genres is not None and (not isinstance(genres, list) or not all(isinstance(g, str) for g in genres)):
-        raise _bad("bad_album")
+    year = _clean_year(data.get("year"))
+    genres = _clean_genre_names(data.get("genres"))
     try:
         names = labels.clean(data.get("labels"))
     except ValueError:

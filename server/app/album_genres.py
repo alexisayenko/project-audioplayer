@@ -89,7 +89,10 @@ def _get(key: str) -> tuple[str | None, list[str], str | None] | None:
 
 
 def _put(key: str, value: tuple[str | None, list[str], str | None]) -> None:
-    ttl = FAILED_TTL_S if value[2] else FOUND_TTL_S if value[0] else MISSING_TTL_S
+    if value[2]:
+        ttl = FAILED_TTL_S
+    else:
+        ttl = FOUND_TTL_S if value[0] else MISSING_TTL_S
     with _lock:
         _cache[key] = (_now() + ttl, value)
         _cache.move_to_end(key)
@@ -126,7 +129,7 @@ def _wikipedia(artist: str, title: str) -> tuple[str | None, list[str], str | No
     return result
 
 
-def suggest(artist: Any, title: Any, year: Any = None, discogs: Any = None, rym: Any = None) -> dict[str, Any]:
+def suggest(artist: Any, title: Any, discogs: Any = None, rym: Any = None) -> dict[str, Any]:
     """{suggestions: [{name, source, mapped, unmapped}], wikipediaPage, searchError}: names from RYM text, Discogs and the Wikipedia infobox, mapped to the vocabulary, deduplicated (first source wins) and capped; unmapped names stay, flagged."""
     who, name = _text(artist), _text(title)
     page, wiki_names, error = _wikipedia(who, name)

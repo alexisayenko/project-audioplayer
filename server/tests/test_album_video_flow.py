@@ -43,7 +43,8 @@ def test_preview_text_then_create_then_poll_gives_songs_with_audio(client, flow)
     assert r.status_code == 200, r.text
     preview = r.json()
     assert (preview["videoId"], preview["source"], preview["duration"], len(preview["tracks"])) == (VID, "pasted", 900.0, 3)
-    assert preview["tracks"][2]["end"] == 900.0 and preview["album"]["coverUrl"] == THUMB
+    assert preview["tracks"][2]["end"] == 900.0
+    assert preview["album"]["coverUrl"] == THUMB
 
     made = client.post("/albums/from-video", json=create_body(preview), headers=H)
     assert made.status_code == 202, made.text
@@ -58,7 +59,8 @@ def test_preview_text_then_create_then_poll_gives_songs_with_audio(client, flow)
     assert [songs[i]["title"] for i in data["songIds"]] == ["One", "Two", "Three"]
     album = client.get(f"/albums/{data['albumId']}", headers=H).json()
     assert [t["songId"] for t in album["tracks"]] == data["songIds"]
-    assert len(flow.downloads) == 1 and len(flow.cuts) == 3
+    assert len(flow.downloads) == 1
+    assert len(flow.cuts) == 3
     assert any("afade" in " ".join(cmd) for cmd in flow.cuts)
 
     again = client.post("/albums/from-video", json=create_body(preview), headers=H)

@@ -26,6 +26,7 @@ export ANDROID_RELEASE_STORE_FILE="$store"
 code="${1:-1}"
 case "$code" in
   ''|*[!0-9]*) echo "versionCode must be a whole number, got: $code"; exit 1 ;;
+  *) ;;
 esac
 (cd android && ./gradlew lintRelease testDebugUnitTest bundleRelease assembleRelease -PversionCode="$code")
 apk="android/app/build/outputs/apk/release/app-release.apk"

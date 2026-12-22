@@ -29,10 +29,8 @@ def _not_downloaded(download: bool) -> Problem | HTTPException:
 def get_file(request: Request, video_id: str, download: bool = Query(default=False), user: dict[str, Any] = Depends(deps.read_user)):
     deps.valid_id(video_id)
     visitor = guest.is_guest(user)
-    if visitor and not guest.audio_enabled():
-        raise Problem(403, "guest_audio_disabled", "Audio is not available to guests.")
-    if visitor and download:
-        raise Problem(403, "guest_download_disabled", "Guests cannot download files.")
+    if visitor:
+        _check_guest(download)
     uid = user["uid"]
     listed, name = deps.song_audio(uid, video_id)
     if (not listed and visitor) or (listed and name is None):
@@ -51,6 +49,13 @@ def get_file(request: Request, video_id: str, download: bool = Query(default=Fal
     if visitor and request.method == "GET":
         return _guest_stream(request, path, headers)
     return FileResponse(path, media_type=AUDIO_TYPE, filename=path.name, headers=headers)
+
+
+def _check_guest(download: bool) -> None:
+    if not guest.audio_enabled():
+        raise Problem(403, "guest_audio_disabled", "Audio is not available to guests.")
+    if download:
+        raise Problem(403, "guest_download_disabled", "Guests cannot download files.")
 
 
 def _url_session_client(request: Request) -> bool:

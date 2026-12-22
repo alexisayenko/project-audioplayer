@@ -255,7 +255,7 @@ def test_the_input_is_not_modified():
     lib, back = library_v2(), {"songs": library_backup()}
     before = copy.deepcopy((lib, back))
     migrate_model3.convert(lib, back)
-    assert (lib, back) == before
+    assert before == (lib, back)
 
 
 def test_an_older_or_missing_file_is_reported_and_not_touched(tmp_path):

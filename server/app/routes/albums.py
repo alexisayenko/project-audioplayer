@@ -96,7 +96,7 @@ async def suggest_links(body: dict[str, Any], user: User):
 
 @router.post("/albums/genres/suggest")
 async def suggest_genres(body: dict[str, Any], user: User):
-    return await run_in_threadpool(album_genres.suggest, body.get("artist"), body.get("title"), body.get("year"), body.get("discogs"), body.get("rym"))
+    return await run_in_threadpool(album_genres.suggest, body.get("artist"), body.get("title"), body.get("discogs"), body.get("rym"))
 
 
 @router.post("/albums/discogs-search", responses=deps.responses(502, 503))

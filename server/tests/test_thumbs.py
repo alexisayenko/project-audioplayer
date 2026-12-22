@@ -52,7 +52,8 @@ def test_without_size_the_original_bytes_are_unchanged_but_now_cacheable(client,
     original = client.get(f"/covers/{VID}", headers=H)
     assert original.content == b"jpg"
     assert original.headers["cache-control"] == HOUR
-    assert original.headers["etag"] and original.headers["last-modified"]
+    assert original.headers["etag"]
+    assert original.headers["last-modified"]
     versioned = client.get(f"/covers/{VID}?v=abc&r=3", headers=H)
     assert versioned.content == b"jpg"
     assert versioned.headers["cache-control"] == IMMUTABLE
@@ -63,8 +64,10 @@ def test_original_answers_conditional_requests_with_304(client, song):
     first = client.get(f"/covers/{VID}", headers=H)
     etag, modified = first.headers["etag"], first.headers["last-modified"]
     by_tag = client.get(f"/covers/{VID}", headers={**H, "If-None-Match": etag})
-    assert by_tag.status_code == 304 and by_tag.content == b""
-    assert by_tag.headers["cache-control"] == HOUR and by_tag.headers["etag"] == etag
+    assert by_tag.status_code == 304
+    assert by_tag.content == b""
+    assert by_tag.headers["cache-control"] == HOUR
+    assert by_tag.headers["etag"] == etag
     assert client.get(f"/covers/{VID}", headers={**H, "If-None-Match": '"other"'}).status_code == 200
     assert client.get(f"/covers/{VID}", headers={**H, "If-Modified-Since": modified}).status_code == 304
     assert client.get(f"/covers/{VID}", headers={**H, "If-Modified-Since": "Mon, 01 Jan 2001 00:00:00 GMT"}).status_code == 200
@@ -98,7 +101,8 @@ def test_centre_crop_keeps_the_middle(client, song):
     img = Image.open(io.BytesIO(client.get(f"/covers/{VID}?size=96", headers=H).content)).convert("RGB")
     for x in (2, 48, 93):
         r, g, b = img.getpixel((x, 48))
-        assert b > 200 and r < 60
+        assert b > 200
+        assert r < 60
 
 
 def test_a_small_original_is_cropped_but_not_enlarged(client, song):
@@ -176,7 +180,8 @@ def test_unwritable_cache_still_answers(client, song, tmp_path, monkeypatch):
     blocker.write_text("x")
     monkeypatch.setenv("AUDIO_CACHE_DIR", str(blocker))
     r = client.get(f"/covers/{VID}?size=96", headers=H)
-    assert r.status_code == 200 and r.content == client.get(f"/covers/{VID}", headers=H).content
+    assert r.status_code == 200
+    assert r.content == client.get(f"/covers/{VID}", headers=H).content
 
 
 def test_auth_and_ids_are_checked_as_for_the_original(client, song):

@@ -45,7 +45,9 @@ def test_one_master_row_replaces_every_pressing(client, fake):
     assert [c["id"] for c in data["candidates"]] == [3001]
     row = data["candidates"][0]
     assert (row["kind"], row["url"], row["year"], row["artist"], row["title"], row["trackCount"], row["mainRelease"]) == ("master", "https://www.discogs.com/master/3001", 1995, "Delta Aquarids", "Total Eclipse", 11, 7001)
-    assert row["cover"] == "https://i.discogs.com/m-primary.jpg" and row["genres"] == ["Psy-Trance", "Goa Trance", "Electronic"] and row["type"] is None
+    assert row["cover"] == "https://i.discogs.com/m-primary.jpg"
+    assert row["genres"] == ["Psy-Trance", "Goa Trance", "Electronic"]
+    assert row["type"] is None
     assert fake["calls"] == ["search:master", "masters/3001"]
 
 
@@ -76,8 +78,10 @@ def test_without_a_master_the_pressings_collapse_to_the_earliest_richest_release
         fake["data"][f"releases/{ident}"] = {**MAIN, "year": 1995}
     data = ask(client)
     assert [c["id"] for c in data["candidates"]] == [9001]
-    assert data["candidates"][0]["kind"] == "release" and data["candidates"][0]["url"] == "https://www.discogs.com/release/9001"
-    assert fake["calls"].count("releases/9001") == 1 and "releases/9003" not in fake["calls"]
+    assert data["candidates"][0]["kind"] == "release"
+    assert data["candidates"][0]["url"] == "https://www.discogs.com/release/9001"
+    assert fake["calls"].count("releases/9001") == 1
+    assert "releases/9003" not in fake["calls"]
 
 
 def test_releases_of_other_albums_stay_separate_rows(client, fake):
@@ -140,7 +144,9 @@ def test_resolve_reads_the_type_from_the_main_release_and_is_cached(client, fake
     row = data["candidate"]
     assert (data["searchError"], row["type"], row["year"], row["url"], row["trackCount"], row["cover"]) == (None, "album", 1995, "https://www.discogs.com/master/3001", 11, "https://i.discogs.com/m-primary.jpg")
     first = len(fake["calls"])
-    assert first == 2 and resolve(client).json() == data and len(fake["calls"]) == first
+    assert first == 2
+    assert resolve(client).json() == data
+    assert len(fake["calls"]) == first
 
 
 def test_rows_carry_the_ids_links_and_styles_the_wizard_needs(client, fake):
@@ -155,13 +161,16 @@ def test_rows_carry_the_ids_links_and_styles_the_wizard_needs(client, fake):
 
 def test_resolve_a_master_returns_the_tracklist_with_lengths(client, fake):
     row = resolve(client).json()["candidate"]
-    assert len(row["tracks"]) == 11 and row["tracks"][0] == {"no": 1, "title": "Track 1", "durationS": 300} and (row["masterId"], row["releaseId"]) == (3001, 7001)
+    assert len(row["tracks"]) == 11
+    assert row["tracks"][0] == {"no": 1, "title": "Track 1", "durationS": 300}
+    assert (row["masterId"], row["releaseId"]) == (3001, 7001)
 
 
 def test_a_master_without_lengths_takes_the_main_releases_tracklist(client, fake):
     fake["data"]["masters/3001"] = {**MASTER, "tracklist": [{"title": f"Track {i}"} for i in range(1, 11)]}
     tracks = resolve(client).json()["candidate"]["tracks"]
-    assert len(tracks) == 10 and all(t["durationS"] == 300 for t in tracks)
+    assert len(tracks) == 10
+    assert all(t["durationS"] == 300 for t in tracks)
     fake["data"]["masters/3001"] = {**MASTER, "tracklist": []}
     fake["data"]["releases/7001"] = {**MAIN, "tracklist": []}
     album_masters._cache.clear()
@@ -172,8 +181,11 @@ def test_resolve_a_release_reads_its_tracklist_type_and_ids(client, fake):
     fake["data"]["releases/9001"] = {**MAIN, "year": 1996, "country": "UK", "master_id": 3001, "labels": [{"name": "Blue Room Released"}], "styles": ["Psy-Trance"], "genres": ["Electronic"], "images": [{"uri": "https://i.discogs.com/r.jpg"}]}
     data = client.post("/albums/discogs/resolve", json={"kind": "release", "id": 9001}, headers=H).json()
     row = data["candidate"]
-    assert data["searchError"] is None and (row["kind"], row["url"], row["masterId"], row["releaseId"], row["type"], row["year"], row["label"], row["country"], row["trackCount"]) == ("release", "https://www.discogs.com/release/9001", 3001, 9001, "album", 1996, "Blue Room Released", "UK", 10)
-    assert row["tracks"][0]["durationS"] == 300 and row["cover"] == "https://i.discogs.com/r.jpg" and row["genres"] == ["Psy-Trance", "Electronic"]
+    assert data["searchError"] is None
+    assert (row["kind"], row["url"], row["masterId"], row["releaseId"], row["type"], row["year"], row["label"], row["country"], row["trackCount"]) == ("release", "https://www.discogs.com/release/9001", 3001, 9001, "album", 1996, "Blue Room Released", "UK", 10)
+    assert row["tracks"][0]["durationS"] == 300
+    assert row["cover"] == "https://i.discogs.com/r.jpg"
+    assert row["genres"] == ["Psy-Trance", "Electronic"]
     assert fake["calls"] == ["releases/9001"]
     del fake["data"]["releases/9001"]
     album_masters._cache.clear()

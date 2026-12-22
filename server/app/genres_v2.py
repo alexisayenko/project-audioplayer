@@ -111,6 +111,11 @@ def _genre(i: int, row: Any, known: set[str], rows: dict[str, dict[str, Any]], v
     if url is not None and not url.startswith("https://"):
         raise ValueError(f"{where}: musicmap_url must be an https URL")
     out = {"id": gid, "name": _text(row, "name", where, NAME_MAX, True), "level": level, "cluster": cluster, "parents": list(parents), "v1": v1, "description": _text(row, "description", where, TEXT_MAX), "synonyms": [x.strip() for x in syn], "details": _text(row, "details", where, TEXT_MAX), "musicmap_url": url}
+    _legacy(row, out, where)
+    return out
+
+
+def _legacy(row: dict[str, Any], out: dict[str, Any], where: str) -> None:
     flag = row.get("legacy")
     if flag is not None:
         if flag is not True:
@@ -121,7 +126,6 @@ def _genre(i: int, row: Any, known: set[str], rows: dict[str, dict[str, Any]], v
         if not isinstance(lp, list) or not lp or not all(isinstance(x, str) and x.strip() and len(x.strip()) <= NAME_MAX for x in lp):
             raise ValueError(f"{where}: legacyParents must be a non-empty list of strings")
         out["legacyParents"] = [x.strip() for x in lp]
-    return out
 
 
 def parse(doc: Any, v1_names: set[str]) -> dict[str, Any]:

@@ -111,7 +111,8 @@ def test_preview_allow_empty_gives_no_tracks_instead_of_422(client, video):
     r = client.post("/albums/from-video/preview", json={"url": URL, "allowEmpty": True}, headers=H)
     data = r.json()
     assert (r.status_code, data["source"], data["tracks"], data["warnings"], data["uploader"], data["duration"]) == (200, "none", [], [], "Chan", 3600.0)
-    assert data["album"]["albumArtist"] and data["album"]["title"]
+    assert data["album"]["albumArtist"]
+    assert data["album"]["title"]
     assert pv(client).status_code == 422
 
 
@@ -412,7 +413,8 @@ def test_no_description_link_auto_matches_the_one_discogs_master(client, video, 
     assert data["discogsMatch"] == "https://www.discogs.com/master/1022405"
     assert (data["album"]["title"], data["album"]["albumArtist"], data["album"]["year"], data["album"]["type"]) == ("Crystal City", "Robert Parker", 2016, "album")
     assert data["album"]["coverUrl"] == "https://i.discogs.com/a.jpg"
-    assert data["genres"] and data["discogsCandidates"] == []
+    assert data["genres"]
+    assert data["discogsCandidates"] == []
     assert calls[0][1]["type"] == "master"
 
 
@@ -424,9 +426,11 @@ def test_ambiguous_masters_return_candidates_instead(client, video, monkeypatch)
 
     _crystal(video, monkeypatch, search)
     data = pv(client).json()
-    assert data["discogsMatch"] is None and data["links"]["discogs"] is None
+    assert data["discogsMatch"] is None
+    assert data["links"]["discogs"] is None
     assert data["album"]["coverUrl"] == DETAILS["thumbnail"]
-    assert [c["id"] for c in data["discogsCandidates"]] == [555] and data["discogsCandidates"][0]["cover"] == "https://i.discogs.com/a.jpg"
+    assert [c["id"] for c in data["discogsCandidates"]] == [555]
+    assert data["discogsCandidates"][0]["cover"] == "https://i.discogs.com/a.jpg"
 
 
 def test_a_master_with_another_year_or_track_count_is_not_applied(client, video, monkeypatch):
@@ -443,7 +447,8 @@ def test_discogs_failure_or_missing_token_stays_silent(client, video, monkeypatc
     _crystal(video, monkeypatch, lambda p: {"results": []})
     monkeypatch.setattr(discogs_lookup, "_get", boom)
     data = pv(client).json()
-    assert data["discogsMatch"] is None and data["album"]["title"] == "Crystal City"
+    assert data["discogsMatch"] is None
+    assert data["album"]["title"] == "Crystal City"
     monkeypatch.delenv("DISCOGS_TOKEN")
     assert pv(client).json()["discogsMatch"] is None
 
@@ -452,7 +457,8 @@ def test_a_master_description_link_is_applied_with_its_cover(client, video, monk
     _crystal(video, monkeypatch, lambda p: {"results": []})
     video["details"]["description"] += "https://www.discogs.com/master/1022405-Robert-Parker-Crystal-City\n"
     data = pv(client).json()
-    assert data["album"]["coverUrl"] == "https://i.discogs.com/a.jpg" and data["discogsMatch"] is None
+    assert data["album"]["coverUrl"] == "https://i.discogs.com/a.jpg"
+    assert data["discogsMatch"] is None
     assert data["links"]["discogs"] == "https://www.discogs.com/release/555"
 
 
@@ -509,7 +515,8 @@ def test_cover_to_songs_covers_only_the_new_songs(client, video, real_cover):
     songs = song_covers()
     assert (songs[new]["cover"], songs[new]["cover_source"]) == (f"covers/{new}.jpg", "custom")
     assert (deps.covers_dir(OWNER_UID) / f"{new}.jpg").read_bytes() == b"jpeg-bytes"
-    assert songs[old_one].get("cover_source") != "custom" and songs[old_one].get("cover") != f"covers/{old_one}.jpg"
+    assert songs[old_one].get("cover_source") != "custom"
+    assert songs[old_one].get("cover") != f"covers/{old_one}.jpg"
     assert songs[old_two]["cover_v"] == "mine"
 
 

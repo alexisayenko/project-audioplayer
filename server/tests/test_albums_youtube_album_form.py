@@ -57,7 +57,8 @@ def test_preview_has_the_video_contract_with_track_artists_and_cleaned_titles(cl
     body = pv(client).json()
     assert body["guess"] == {"artist": "Hallucinogen", "album": "Twisted", "year": 1995, "type": "album"}
     assert body["album"] == {"title": "Twisted", "albumArtist": "Hallucinogen", "type": "album", "year": 1995, "coverUrl": body["thumbnail"]}
-    assert body["thumbnail"] and "pppppppp001" in body["thumbnail"]
+    assert body["thumbnail"]
+    assert "pppppppp001" in body["thumbnail"]
     assert body["links"] == {"discogs": None, "wikipedia": WIKI, "rateyourmusic": None}
     assert (body["discogsMatch"], body["discogsCandidates"]) == (None, [])
     first, second, third = body["tracks"]
@@ -66,7 +67,9 @@ def test_preview_has_the_video_contract_with_track_artists_and_cleaned_titles(cl
     assert "Foo Remix" in second["version"]
     assert (third["artists"], third["artist"], third["title"], third["version"]) == (["Hallucinogen"], "Hallucinogen", "Alpha Centauri", None)
     assert {"position", "videoId", "durationS", "url", "songId"} <= set(first)
-    assert "candidates" in body and "searchError" in body and "genres" in body
+    assert "candidates" in body
+    assert "searchError" in body
+    assert "genres" in body
 
 
 def test_the_uploader_channel_is_the_artist_only_when_it_is_the_only_source(client, playlist, no_discogs):
@@ -88,13 +91,15 @@ def test_preview_auto_matches_the_one_discogs_master_like_the_video(client, play
     assert body["discogsMatch"] == "https://www.discogs.com/master/3001"
     assert body["links"]["discogs"] == "https://www.discogs.com/master/3001"
     assert (body["album"]["title"], body["album"]["albumArtist"], body["album"]["year"], body["album"]["coverUrl"]) == ("Twisted", "Hallucinogen", 1995, "https://i.discogs.com/twisted.jpg")
-    assert body["genres"] and body["discogsCandidates"] == []
+    assert body["genres"]
+    assert body["discogsCandidates"] == []
 
 
 def test_ambiguous_masters_give_candidates_and_the_youtube_cover(client, playlist, monkeypatch):
     fake_discogs(monkeypatch, [MASTER, {**MASTER, "id": 3002}])
     body = pv(client).json()
-    assert body["discogsMatch"] is None and body["links"]["discogs"] is None
+    assert body["discogsMatch"] is None
+    assert body["links"]["discogs"] is None
     assert body["album"]["coverUrl"] == body["thumbnail"]
 
 
@@ -140,7 +145,8 @@ def test_commit_applies_album_fields_links_cover_and_track_fields(client, playli
     assert ("stored", "url", "https://i.discogs.com/twisted.jpg") in covers
     songs = library_ids(client)
     one, two, three = (songs[HID[i]] for i in range(3))
-    assert one["title"] == "Track 1" and two["title"] == "Track 2"
+    assert one["title"] == "Track 1"
+    assert two["title"] == "Track 2"
     assert (one["albums"], one["releaseYear"]) == (["Twisted"], 1995)
     assert [a for a in two["mainArtists"]] == ["A", "B"]
     assert three["mainArtists"] == ["Hallucinogen"]
@@ -182,7 +188,8 @@ def test_commit_validation(client, playlist, covers, no_discogs):
 def test_commit_twice_is_a_conflict(client, playlist, covers, no_discogs):
     assert post_commit(client, album_body(chosen(1, 2))).status_code == 201
     again = post_commit(client, album_body(chosen(1, 2)))
-    assert again.status_code == 409 and again.json()["detail"]["code"] == "already_exists"
+    assert again.status_code == 409
+    assert again.json()["detail"]["code"] == "already_exists"
 
 
 @pytest.fixture

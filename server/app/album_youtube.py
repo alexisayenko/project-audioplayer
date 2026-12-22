@@ -136,6 +136,7 @@ def suggest(hint: dict[str, Any], tracks: list[dict[str, Any]]) -> tuple[list[di
     return candidates, _suggest_genres(hint, candidates, tracks), error
 
 
+_HTTPS = "https://"
 _LINK_TEXT = re.compile(r"https?://[^\s<>\"'\]]+")
 
 
@@ -147,14 +148,21 @@ def description_links(description: Any) -> dict[str, str | None]:
         while url.endswith(")") and url.count(")") > url.count("("):
             url = url[:-1]
         host = urllib.parse.urlsplit(url).hostname or ""
-        key = "discogs" if host.endswith("discogs.com") else "wikipedia" if host.endswith("wikipedia.org") else "rateyourmusic" if host.endswith("rateyourmusic.com") else None
+        key = _link_kind(host)
         if key is None or found[key]:
             continue
         try:
-            found[key] = discogs_lookup.clean_url(url) if key == "discogs" else albums.clean_link(key, url.replace("http://", "https://", 1))
+            found[key] = discogs_lookup.clean_url(url) if key == "discogs" else albums.clean_link(key, url.replace("http://", _HTTPS, 1))
         except albums.AlbumError:
             continue
     return found
+
+
+def _link_kind(host: str) -> str | None:
+    for suffix, kind in (("discogs.com", "discogs"), ("wikipedia.org", "wikipedia"), ("rateyourmusic.com", "rateyourmusic")):
+        if host.endswith(suffix):
+            return kind
+    return None
 
 
 def _best_image(detail: dict[str, Any]) -> str | None:
@@ -162,7 +170,10 @@ def _best_image(detail: dict[str, Any]) -> str | None:
     images = [i for i in detail.get("images") or [] if isinstance(i, dict)]
     images.sort(key=lambda i: i.get("type") != "primary")
     urls = (str(i.get("uri") or i.get("resource_url") or "") for i in images)
-    return next((u for u in urls if u.startswith("https://")), None) or (str(detail.get("thumb")) if str(detail.get("thumb") or "").startswith("https://") else None)
+    first = next((u for u in urls if u.startswith(_HTTPS)), None)
+    if first:
+        return first
+    return str(detail.get("thumb")) if str(detail.get("thumb") or "").startswith(_HTTPS) else None
 
 
 def release_info(link: str) -> dict[str, Any] | None:
@@ -178,7 +189,6 @@ def release_info(link: str) -> dict[str, Any] | None:
         title = str(detail.get("title") or "").strip()[: albums.MAX_TEXT]
         if not title:
             return None
-        images = [i for i in detail.get("images") or [] if isinstance(i, dict)]
         cover = _best_image(detail)
         return {
             "url": f"https://www.discogs.com/release/{ident}", "title": title, "artist": discogs_lookup._DISAMBIG.sub("", albums._artists(detail)).rstrip()[: albums.MAX_TEXT],
@@ -205,7 +215,7 @@ def _http(exc: Exception) -> HTTPException:
 
 def _playlist_ref(url: Any) -> str:
     text = url if isinstance(url, str) else ""
-    ref = urlclean.parse_playlist(text) if text.strip().lower().startswith("https://") else None
+    ref = urlclean.parse_playlist(text) if text.strip().lower().startswith(_HTTPS) else None
     if ref is None or ref[0] == "mix":
         raise HTTPException(status_code=400, detail="bad_url")
     if ref[0] == "private":
@@ -302,39 +312,54 @@ def _bad(code: str) -> HTTPException:
 def _selected(raw: Any) -> list[dict[str, Any]]:
     if not isinstance(raw, list) or not raw or len(raw) > MAX_SELECTED:
         raise _bad("bad_selection")
-    out, seen_pos, seen_vid, seen_no, seen_song = [], set(), set(), set(), set()
+    out: list[dict[str, Any]] = []
+    seen: dict[str, set[Any]] = {"position": set(), "videoId": set(), "trackNo": set(), "existing": set()}
     for item in raw:
-        pos = item.get("position") if isinstance(item, dict) else None
-        vid = str(item.get("videoId") or "") if isinstance(item, dict) else ""
-        title = str(item.get("title") or "").strip()[: albums.MAX_TEXT] if isinstance(item, dict) else ""
-        if isinstance(pos, bool) or not isinstance(pos, int) or pos < 1 or pos in seen_pos or not urlclean.VIDEO_ID_RE.fullmatch(vid) or vid in seen_vid or not title:
-            raise _bad("bad_selection")
-        seen_pos.add(pos)
-        seen_vid.add(vid)
-        row = {"position": pos, "videoId": vid, "title": title, "durationS": _seconds(item.get("durationS"))}
-        if isinstance(item.get("artists"), list):
-            names = [str(a).strip()[: albums.MAX_TEXT] for a in item["artists"] if isinstance(a, str) and a.strip()]
-            if len(names) != len(item["artists"]) or len(names) > 10:
-                raise _bad("bad_selection")
-            row["artists"] = names
-        if "version" in item:
-            if item["version"] is not None and not isinstance(item["version"], str):
-                raise _bad("bad_selection")
-            row["version"] = (item["version"] or "").strip()[: albums.MAX_TEXT] or None
-        number = item.get("trackNo")
-        if number is not None:
-            if isinstance(number, bool) or not isinstance(number, int) or not 0 < number < 1000 or number in seen_no:
-                raise _bad("bad_selection")
-            seen_no.add(number)
-            row["trackNo"] = number
-        song = item.get("useExistingSongId")
-        if song is not None:
-            if not isinstance(song, str) or not urlclean.is_valid_video_id(song) or song in seen_song:
-                raise _bad("bad_selection")
-            seen_song.add(song)
-            row["existing"] = song
+        row = _selected_row(item, seen)
+        _selected_names(item, row)
+        _selected_refs(item, row, seen)
         out.append(row)
     return sorted(out, key=lambda s: s["position"])
+
+
+def _selected_row(item: Any, seen: dict[str, set[Any]]) -> dict[str, Any]:
+    data = item if isinstance(item, dict) else {}
+    pos = data.get("position")
+    vid = str(data.get("videoId") or "")
+    title = str(data.get("title") or "").strip()[: albums.MAX_TEXT]
+    bad_pos = isinstance(pos, bool) or not isinstance(pos, int) or pos < 1 or pos in seen["position"]
+    if bad_pos or not urlclean.VIDEO_ID_RE.fullmatch(vid) or vid in seen["videoId"] or not title:
+        raise _bad("bad_selection")
+    seen["position"].add(pos)
+    seen["videoId"].add(vid)
+    return {"position": pos, "videoId": vid, "title": title, "durationS": _seconds(data.get("durationS"))}
+
+
+def _selected_names(item: dict[str, Any], row: dict[str, Any]) -> None:
+    if isinstance(item.get("artists"), list):
+        names = [str(a).strip()[: albums.MAX_TEXT] for a in item["artists"] if isinstance(a, str) and a.strip()]
+        if len(names) != len(item["artists"]) or len(names) > 10:
+            raise _bad("bad_selection")
+        row["artists"] = names
+    if "version" in item:
+        if item["version"] is not None and not isinstance(item["version"], str):
+            raise _bad("bad_selection")
+        row["version"] = (item["version"] or "").strip()[: albums.MAX_TEXT] or None
+
+
+def _selected_refs(item: dict[str, Any], row: dict[str, Any], seen: dict[str, set[Any]]) -> None:
+    number = item.get("trackNo")
+    if number is not None:
+        if isinstance(number, bool) or not isinstance(number, int) or not 0 < number < 1000 or number in seen["trackNo"]:
+            raise _bad("bad_selection")
+        seen["trackNo"].add(number)
+        row["trackNo"] = number
+    song = item.get("useExistingSongId")
+    if song is not None:
+        if not isinstance(song, str) or not urlclean.is_valid_video_id(song) or song in seen["existing"]:
+            raise _bad("bad_selection")
+        seen["existing"].add(song)
+        row["existing"] = song
 
 
 def _mapping(raw: Any, selected: list[dict[str, Any]], track_numbers: set[int]) -> dict[int, int]:
@@ -411,19 +436,21 @@ def _commit_payload(body: dict[str, Any], selected: list[dict[str, Any]], list_i
     return payload, _mapping(body.get("mapping"), selected, {t["no"] for t in payload["tracks"]})
 
 
+def _request_payload(body: dict[str, Any], selected: list[dict[str, Any]], list_id: str, playlist_link: str) -> tuple[dict[str, Any], dict[int, int], str | None]:
+    try:
+        if isinstance(body.get("album"), dict):
+            return _album_payload(body["album"], selected, list_id, playlist_link)
+        return (*_commit_payload(body, selected, list_id), None)
+    except albums.AlbumError as exc:
+        raise HTTPException(status_code=exc.status, detail={"code": exc.code, "key": exc.key} if exc.key else exc.code) from exc
+
+
 def commit(uid: str, owner: bool, body: dict[str, Any], songs: list[dict[str, Any]]) -> dict[str, Any]:
     list_id = _playlist_ref(body.get("playlistUrl"))
     playlist_link = albums._stored_link("youtube", body.get("playlistUrl")) or urlclean.playlist_url(list_id)
     selected = _selected(body.get("selected"))
     new_form = isinstance(body.get("album"), dict)
-    cover_url = None
-    try:
-        if new_form:
-            payload, mapping, cover_url = _album_payload(body["album"], selected, list_id, playlist_link)
-        else:
-            payload, mapping = _commit_payload(body, selected, list_id)
-    except albums.AlbumError as exc:
-        raise HTTPException(status_code=exc.status, detail={"code": exc.code, "key": exc.key} if exc.key else exc.code) from exc
+    payload, mapping, cover_url = _request_payload(body, selected, list_id, playlist_link)
     payload["links"] = {**payload["links"], "youtube": playlist_link}
     have = _song_ids(songs)
     by_id = {str(s.get("id")) for s in songs}
@@ -676,6 +703,20 @@ def _year_of(value: Any) -> int | None:
     return timeutil.valid_year(int(value)) if str(value or "").isdigit() else None
 
 
+def _same_master(item: Any, artist: str, album: str, year: Any) -> bool:
+    if not isinstance(item, dict) or item.get("type") != "master" or not isinstance(item.get("id"), int):
+        return False
+    who, _, name = str(item.get("title") or "").partition(" - ")
+    found = _year_of(item.get("year"))
+    if discogs_lookup._name(who) != discogs_lookup._name(artist) or discogs_lookup._name(name) != discogs_lookup._name(album):
+        return False
+    return not year or not found or abs(found - year) <= 1
+
+
+def _count_differs(wanted: int, found: int | None) -> bool:
+    return bool(wanted and found and abs(found - wanted) > 2)
+
+
 def auto_match(hint: dict[str, Any], track_count: int) -> dict[str, Any] | None:
     """The one Discogs master whose artist and title equal the guess (normalised; year within one when both known; track count within two when known), read as `release_info` with the master link kept; None when absent, ambiguous or on any failure."""
     artist, album = str(hint.get("artist") or "").strip(), str(hint.get("album") or "").strip()
@@ -684,19 +725,12 @@ def auto_match(hint: dict[str, Any], track_count: int) -> dict[str, Any] | None:
     try:
         results = _search_results({"type": "master", "artist": artist, "release_title": album, "per_page": "20"})
         year = hint.get("year")
-        same = []
-        for item in results:
-            if not isinstance(item, dict) or item.get("type") != "master" or not isinstance(item.get("id"), int):
-                continue
-            who, _, name = str(item.get("title") or "").partition(" - ")
-            found = _year_of(item.get("year"))
-            if discogs_lookup._name(who) == discogs_lookup._name(artist) and discogs_lookup._name(name) == discogs_lookup._name(album) and (not year or not found or abs(found - year) <= 1):
-                same.append(item["id"])
+        same = [item["id"] for item in results if _same_master(item, artist, album, year)]
         if len(set(same)) != 1:
             return None
         link = f"https://www.discogs.com/master/{same[0]}"
         info = release_info(link)
-        if not info or not matches_guess(hint, info) or (track_count and info["trackCount"] and abs(info["trackCount"] - track_count) > 2):
+        if not info or not matches_guess(hint, info) or _count_differs(track_count, info["trackCount"]):
             return None
         return {**info, "url": link}
     except Exception as exc:
@@ -740,28 +774,32 @@ def _score(album: str, artist: str, count: int | None, total: float | None, titl
     return round(sum(w * v for w, v in parts) / weight, 3) if weight else 0.0
 
 
-def _candidate(item: dict[str, Any], artist: str, album: str, count: int | None, total: float | None, plist: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-    ident = int(item["id"])
-    genres: list[str] = []
-    styles: list[str] = []
-    names = labels.from_discogs(_texts(item.get("label")))[:MAX_SEARCH_LABELS]
-    image = None
-    master = item.get("master_id")
-    head, _, tail = str(item.get("title") or "").partition(" - ")
-    title, who, year, tracks = tail or head, (head if tail else ""), item.get("year"), None
+def _detail(ident: int, facts: dict[str, Any]) -> None:
+    """Overlay the release's own data on the search result facts; a failed lookup changes nothing further."""
     try:
         detail = discogs_lookup._get(f"releases/{ident}")
-        tracks = albums._flat_tracks(detail)
-        title = str(detail.get("title") or title)
-        image = _best_image(detail)
-        who = albums._artists(detail) or who
-        year = detail.get("year") or year
-        genres = albums._genres({"genres": [*(detail.get("styles") or []), *(detail.get("genres") or [])]})
-        styles = [str(x) for x in detail.get("styles") or []][:MAX_SUGGESTED_GENRES]
-        master = detail.get("master_id") or master
-        names = labels.from_discogs([lb.get("name") for lb in detail.get("labels") or [] if isinstance(lb, dict)]) or names
+        facts["tracks"] = albums._flat_tracks(detail)
+        facts["title"] = str(detail.get("title") or facts["title"])
+        facts["image"] = _best_image(detail)
+        facts["who"] = albums._artists(detail) or facts["who"]
+        facts["year"] = detail.get("year") or facts["year"]
+        facts["genres"] = albums._genres({"genres": [*(detail.get("styles") or []), *(detail.get("genres") or [])]})
+        facts["styles"] = [str(x) for x in detail.get("styles") or []][:MAX_SUGGESTED_GENRES]
+        facts["master"] = detail.get("master_id") or facts["master"]
+        facts["names"] = labels.from_discogs([lb.get("name") for lb in detail.get("labels") or [] if isinstance(lb, dict)]) or facts["names"]
     except Exception:
         pass
+
+
+def _candidate(item: dict[str, Any], artist: str, album: str, count: int | None, total: float | None, plist: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    ident = int(item["id"])
+    head, _, tail = str(item.get("title") or "").partition(" - ")
+    facts: dict[str, Any] = {
+        "title": tail or head, "who": head if tail else "", "year": item.get("year"), "tracks": None, "image": None, "genres": [], "styles": [],
+        "names": labels.from_discogs(_texts(item.get("label")))[:MAX_SEARCH_LABELS], "master": item.get("master_id"),
+    }
+    _detail(ident, facts)
+    title, who, year, tracks, image, genres, styles, names, master = (facts[k] for k in ("title", "who", "year", "tracks", "image", "genres", "styles", "names", "master"))
     score = _score(album, artist, count, total, title, who, tracks)
     out = {
         "url": f"https://www.discogs.com/release/{ident}", "discogsId": ident, "title": title,
@@ -769,7 +807,7 @@ def _candidate(item: dict[str, Any], artist: str, album: str, count: int | None,
         "trackCount": len(tracks) if tracks is not None else None, "score": score, "best": False,
         "formats": _texts(item.get("format")), "labels": names,
         "country": _text(item.get("country")), "catno": _text(item.get("catno")),
-        "thumb": _text(item.get("thumb")) if str(item.get("thumb") or "").startswith("https://") else None,
+        "thumb": _text(item.get("thumb")) if str(item.get("thumb") or "").startswith(_HTTPS) else None,
         "tracks": tracks or [], "genres": genres, "image": image, "styles": styles,
         "masterId": master if isinstance(master, int) and not isinstance(master, bool) and master > 0 else None,
     }

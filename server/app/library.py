@@ -7,7 +7,7 @@ import json
 import os
 import re
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
@@ -167,21 +167,22 @@ def normalize_song(song: dict[str, Any]) -> dict[str, Any]:
     if isinstance(s.get("bpm"), (int, float)) and not isinstance(s["bpm"], bool):
         s["bpm"] = round(s["bpm"])
     _normalize_links(s)
-    if "loops" in s:
-        kept = loops.tolerant(s["loops"])
-        if kept:
-            s["loops"] = kept
-        else:
-            del s["loops"]
+    _tidy_field(s, "loops", loops.tolerant)
     s.pop("original", None)
-    if "labels" in s:
-        found = label_names.tidy(s["labels"])
-        if found:
-            s["labels"] = found
-        else:
-            del s["labels"]
+    _tidy_field(s, "labels", label_names.tidy)
     normalize_tags(s)
     return s
+
+
+def _tidy_field(s: dict[str, Any], key: str, tidy: Callable[[Any], Any]) -> None:
+    """Replace a stored field with its cleaned value, dropping it when nothing is left."""
+    if key not in s:
+        return
+    kept = tidy(s[key])
+    if kept:
+        s[key] = kept
+    else:
+        del s[key]
 
 
 def normalize_tags(s: dict[str, Any]) -> None:

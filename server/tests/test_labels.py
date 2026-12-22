@@ -81,11 +81,13 @@ def test_patch_sets_replaces_and_clears_the_songs_own_labels(client):
     other = client.patch(f"/songs/{VID}", json={"title": "Renamed"}, headers=H).json()
     assert other["labels"] == ["Blue Room Released", "Phonokol"]
     cleared = client.patch(f"/songs/{VID}", json={"labels": []}, headers=H)
-    assert cleared.status_code == 200 and "labels" not in cleared.json()
+    assert cleared.status_code == 200
+    assert "labels" not in cleared.json()
     assert "labels" not in song_of(client)
     again = client.patch(f"/songs/{VID}", json={"labels": ["X"]}, headers=H).json()
     assert client.patch(f"/songs/{VID}", json={"labels": None}, headers=H).status_code == 200
-    assert again["labels"] == ["X"] and "labels" not in song_of(client)
+    assert again["labels"] == ["X"]
+    assert "labels" not in song_of(client)
 
 
 @pytest.mark.parametrize("bad", ["Parvati", [1], ["x" * 101], [f"L{i}" for i in range(11)]])

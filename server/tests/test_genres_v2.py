@@ -128,14 +128,17 @@ def test_curated_genres_are_unchanged_and_unflagged():
     rows, curated, by = _split()
     assert [g["id"] for g in curated] == CURATED
     assert all("legacyParents" not in g and g["cluster"] != "legacy" for g in curated)
-    assert by["goa-trance"]["parents"] == ["psytrance"] and by["trance"]["level"] == 1
+    assert by["goa-trance"]["parents"] == ["psytrance"]
+    assert by["trance"]["level"] == 1
 
 
 def test_legacy_holds_a_complete_copy_of_v1_including_duplicates():
     rows, curated, by = _split()
     clusters = {c["id"]: c for c in shipped()["clusters"]}
     assert clusters["legacy"]["colour"] == "#8A8A8A"
-    assert by["legacy"]["legacy"] and by["legacy"]["level"] == 1 and by["legacy"]["parents"] == []
+    assert by["legacy"]["legacy"]
+    assert by["legacy"]["level"] == 1
+    assert by["legacy"]["parents"] == []
     assert len({g["id"] for g in rows}) == len(rows)
     v1 = genre_vocab.load().entries
     copies = [g for g in rows if g.get("legacy") and g["id"] != "legacy"]
@@ -144,7 +147,9 @@ def test_legacy_holds_a_complete_copy_of_v1_including_duplicates():
     assert {g["v1"] for g in copies} == set(v1) - migrated
     assert all(g["id"].startswith("legacy-") and g["cluster"] == "legacy" for g in copies)
     shared = {g["v1"] for g in curated if g.get("v1")}
-    assert shared and shared - migrated <= {g["v1"] for g in copies} and not shared & {g["v1"] for g in copies} & migrated
+    assert shared
+    assert shared - migrated <= {g["v1"] for g in copies}
+    assert not shared & {g["v1"] for g in copies} & migrated
     assert {"synthwave", "trance"} <= shared
 
 
@@ -176,8 +181,10 @@ def test_v1_data_is_acyclic():
 def test_parse_accepts_and_validates_the_legacy_fields():
     ok = doc(genres=[genre(id="a", legacy=True, legacyParents=["Others"])])
     g = genres_v2.parse(ok, NAMES)["genres"][0]
-    assert g["legacy"] is True and g["legacyParents"] == ["Others"]
+    assert g["legacy"] is True
+    assert g["legacyParents"] == ["Others"]
     assert "legacy" not in genres_v2.parse(doc(), NAMES)["genres"][0]
     for bad in ({"legacy": False}, {"legacyParents": []}, {"legacyParents": "x"}):
+        broken = doc(genres=[genre(**bad)])
         with pytest.raises(ValueError):
-            genres_v2.parse(doc(genres=[genre(**bad)]), NAMES)
+            genres_v2.parse(broken, NAMES)

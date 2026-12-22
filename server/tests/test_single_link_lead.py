@@ -73,7 +73,7 @@ class TestUseNoteBrackets:
     ])
     def test_names_with_the_words_stay(self, real_preview, client, title, want):
         p = preview(real_preview, client, title, uploader="Chan")
-        assert (p["artist"], p["title"]) == want
+        assert want == (p["artist"], p["title"])
 
     @pytest.mark.parametrize("note", ["[Game OST]", "(From the Motion Picture)", "(Theme from Foo)", "[Saltburn Soundtrack]"])
     def test_trailing_group_is_dropped(self, real_preview, client, note):
