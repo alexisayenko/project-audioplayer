@@ -1,6 +1,6 @@
 {
   "esbuild": "0.27.7",
-  "sources": "d5c10884a19a1ab461a79c15f9de8296ee2c799c6312634245464fea8a74b5b0",
+  "sources": "c6bf4080a66c56082c222a317798734eea6af5b15d93922c2e10cd6556bcb62d",
   "modules": [
     "js/about.js",
     "js/add-preview.js",
@@ -338,19 +338,19 @@
   "tier1": [
     "dist/app.js",
     "dist/icons.js",
-    "dist/chunk-FOVVXMF7.js",
-    "dist/chunk-AF6QLTHC.js",
-    "dist/chunk-L7M5GICW.js",
+    "dist/chunk-BYDZOQ6V.js",
+    "dist/chunk-VVRJOAP5.js",
+    "dist/chunk-Z4B6COLT.js",
     "dist/chunk-UT7STWSY.js",
-    "dist/chunk-4NPMIKNU.js",
+    "dist/chunk-YG7EEFZU.js",
     "dist/chunk-EEQXK5JZ.js",
     "dist/chunk-WOT6VMZA.js"
   ],
   "tier2": [
-    "dist/lazy-ui-JMQPTI4D.js",
+    "dist/lazy-ui-M3DUPXVF.js",
     "dist/chunk-XHXQGYQY.js",
-    "dist/chunk-HQQYGTFG.js",
-    "dist/lazy-genres-5NCJHDRP.js",
-    "dist/latency-meter-7M3X2F45.js"
+    "dist/chunk-Q5NAKFOP.js",
+    "dist/lazy-genres-BBSXH2LF.js",
+    "dist/latency-meter-Y5R66NE7.js"
   ]
 }
