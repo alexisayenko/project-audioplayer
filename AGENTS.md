@@ -21,7 +21,7 @@ verified Google or Apple identity gets their own library within quotas, Alex is 
 Electrophone: an iOS app (owner: Alex; distributed via TestFlight internal testing only) and a web UI
 open to anyone with a Google or Apple sign-in, each user with their own library and storage on
 Alex's server (ADR-0012). Search YouTube (or paste a YouTube or SoundCloud track
-link), download a song's audio through a private server (iOS only; the web UI saves catalog entries without audio and plays only audio already on the server), keep it in an on-device library, play it with background
+link), download a song's audio through a private server (the web UI saves a catalog entry first, then fetches its audio with "Download to server" or Auto-download and streams it), keep it in an on-device library, play it with background
 audio and lock-screen controls. No monetization. Downloading may violate
 YouTube's ToS; the app is not for distribution.
 The web UI's public read-only view (the owner's library, per-IP limits; [ADR-0018](docs/tech/decisions.md)) is off by default (committed, not deployed): signed-out visitors get a sign-in screen; signed-in users get their own library.
@@ -32,7 +32,7 @@ An Android app is built in source, runs on an Android 15 emulator (2026-11-16) a
 
 Songs carry an optional version (remix, cover, mashup, live, ...) with its own credits: [concept](docs/product/concept-songs-versions-and-credits.md), ADR-0024 (deployed) and ADR-0025 (data model v2, planned, task-0043).
 
-Catalog and audio are separate ([ADR-0010](docs/tech/decisions.md), server side done): the catalog (metadata: YouTube and SoundCloud links; in git) lists every song, audio is fetched on demand (state none/server/phone). The web is catalog-only (saves metadata, plays audio already on the server); audio reaches the server only through the iOS download. The Library has a Drafts list (switch "Songs | Drafts N"; [ADR-0032](docs/tech/decisions.md), built, not deployed): the owner and signed-in users paste "Artist - Title" lines and links and keep them per user in `drafts.json` (not in `library.json`; guests get none), then "Add to Library" through the Add dialog. Add and Edit use one shared song form with Title, Artist and Remix token pills on both platforms. Spotify is not used for now. See [concept](docs/product/concept-catalog-and-audio.md).
+Catalog and audio are separate ([ADR-0010](docs/tech/decisions.md), server side done): the catalog (metadata: YouTube and SoundCloud links; in git) lists every song, audio is fetched on demand (state none/server/phone). Adding on the web saves metadata only; audio reaches the server when the web ("Download to server", Auto-download) or the iOS app asks for it, and the web streams it. The Library has a Drafts list (switch "Songs | Drafts N"; [ADR-0032](docs/tech/decisions.md), built, not deployed): the owner and signed-in users paste "Artist - Title" lines and links and keep them per user in `drafts.json` (not in `library.json`; guests get none), then "Add to Library" through the Add dialog. Add and Edit use one shared song form with Title, Artist and Remix token pills on both platforms. Spotify is not used for now. See [concept](docs/product/concept-catalog-and-audio.md).
 
 ## Tech stack
 

@@ -6,7 +6,7 @@ Code: `web/js/add.js`, `server/app/routes/lookup.py` (`preview`), `server/app/ro
 
 1. Paste a YouTube URL, press Preview (`POST /preview`).
 2. Edit fields and tags in the preview card.
-3. Web: "Save to library" saves metadata only (`POST /songs` with `audio:false`, 201, no download, no polling); toast "Saved to library". Audio reaches the server only through the iOS download flow (2026-10-13). The steps below describe the iOS/server download path (`audio` omitted: 202, poll `GET /songs/{id}/status`).
+3. Web: "Save to library" saves metadata only (`POST /songs` with `audio:false`, 201, no download, no polling); toast "Saved to library". Audio is fetched afterwards, by the web "Download to server" button or Auto-download, or by the iOS download flow. The steps below describe the iOS/server download path (`audio` omitted: 202, poll `GET /songs/{id}/status`).
 
 ## Requirements
 
