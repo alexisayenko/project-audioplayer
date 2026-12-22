@@ -94,7 +94,7 @@ export function addSongsPanel({ held, onAdd }) {
     found = fresh.slice(0, MAX_SHOWN);
     active = Math.min(active, Math.max(0, found.length - 1));
     note.textContent = findText({ shown: fresh.length, total: matches.length, held: matches.length - fresh.length, capped: fresh.length > found.length });
-    list.replaceChildren(...found.map(row));
+    list.replaceChildren(...found.map((s, i) => row(s, i)));
     list.hidden = !found.length;
     input.setAttribute('aria-expanded', String(found.length > 0));
     mark();

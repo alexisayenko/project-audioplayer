@@ -76,7 +76,7 @@ export function createPlayRecorder({
 
   // A song start keeps the plays upload back until the new song plays (or holdMs passes), so it never competes with the audio request.
   function hold() {
-    if (holdTimer != null || !(holdMs > 0)) return;
+    if (holdTimer != null || !holdMs || holdMs < 0) return;
     held = false;
     holdTimer = setTimeout(release, holdMs);
     holdTimer?.unref?.();

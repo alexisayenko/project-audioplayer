@@ -29,7 +29,9 @@ export function mountRows(ctx, onChange) {
   const optionText = (r, i, rows, self) => {
     const owner = rows.find((x) => x !== self && x.disc && x.src === r);
     const len = clock(estLength(draft, r));
-    return `${i + 1}. ${srcName(r)}${len ? ` (${len})` : ''}${owner ? ` - used for track ${owner.disc.no}` : ''}`;
+    const lengthPart = len ? ` (${len})` : '';
+    const usedPart = owner ? ` - used for track ${owner.disc.no}` : '';
+    return `${i + 1}. ${srcName(r)}${lengthPart}${usedPart}`;
   };
 
   function startField(r) {
@@ -84,7 +86,8 @@ export function mountRows(ctx, onChange) {
 
   function linkControls(row, st, name, slot) {
     const { src } = row;
-    const text = st.link ? 'Change song' : src.match ? 'Link to another song' : 'Link to a song in the library';
+    let text = src.match ? 'Link to another song' : 'Link to a song in the library';
+    if (st.link) text = 'Change song';
     const open = el('button', { class: 'link-btn t-caption wiz-link-open', type: 'button', 'aria-expanded': 'false', 'aria-label': `${text} for ${name}`, ...(st.link ? {} : { 'data-focus': row.id }) },
       icon('link', 'inline'), text);
     const shut = () => { slot.hidden = true; slot.replaceChildren(); open.setAttribute('aria-expanded', 'false'); open.focus(); };
@@ -105,37 +108,58 @@ export function mountRows(ctx, onChange) {
     return el('span', { class: 'wiz-linkctl' }, open, clear);
   }
 
+  function editFields(row) {
+    const { disc, src } = row;
+    const field = (key, label, opts) => (disc ? discField(row, key, label, opts) : textField(src, key, label, opts));
+    return [
+      ...(video ? [startField(src)] : []),
+      textField(src, 'artists', 'Artist', { class: 'av-artist' }),
+      field('title', 'Title', { class: 'av-title' }),
+      field('version', 'Version', { class: 'av-version' }),
+    ];
+  }
+
+  function matchNodes(row, name, box) {
+    const { src, st } = row;
+    const found = src ? effectiveMatch(src, st) : null;
+    if (!found) return src?.songId ? [el('span', { class: 'chip tint album-in-library' }, 'In library')] : [];
+    const use = el('input', { type: 'checkbox', checked: !!st.useExisting, 'aria-label': `Use the existing song for ${name}` });
+    use.addEventListener('change', () => { st.useExisting = use.checked; if (use.checked) { st.include = true; box.checked = true; } ctx.touch(); onChange(); });
+    const chip = st.link
+      ? el('span', { class: 'chip tint album-in-library wiz-linked', title: linkText(found) }, `Linked: ${linkText(found)}`)
+      : el('span', { class: 'chip tint album-in-library', title: linkText(found) }, 'In library');
+    return [chip, el('label', { class: 't-caption av-use' }, use, 'Use existing')];
+  }
+
+  function metaNodes(row, name, box, slot) {
+    const { src, st } = row;
+    const meta = matchNodes(row, name, box);
+    if (src && !src.songId) meta.push(linkControls(row, st, name, slot));
+    for (const w of src?.warnings || []) meta.push(el('span', { class: 't-caption muted av-warn' }, w));
+    return meta;
+  }
+
   function rowNode(row, rows) {
     const { disc, src, st } = row;
     const name = rowName(row);
     const no = disc ? disc.no : '';
     const lenText = disc ? clock(disc.durationS) : clock(estLength(draft, src));
-    const box = el('input', { type: 'checkbox', checked: !!st?.include, disabled: !src, 'aria-label': `Import ${no ? `track ${no}` : name}` });
-    if (st) box.addEventListener('change', () => { st.include = box.checked; if (!box.checked) st.useExisting = false; ctx.touch(); onChange(); });
+    const importName = no ? `track ${no}` : name;
+    const box = el('input', { type: 'checkbox', checked: !!st?.include, disabled: !src, 'aria-label': `Import ${importName}` });
+    if (st) {
+      box.addEventListener('change', () => {
+        st.include = box.checked;
+        if (!box.checked) st.useExisting = false;
+        ctx.touch();
+        onChange();
+      });
+    }
     const edit = src ? el('button', { class: 'icon sq-btn av-edit', type: 'button', title: 'Edit track', 'aria-label': `Edit ${name}`, 'aria-expanded': 'false' }, icon('pencil', 'inline')) : null;
-    const fields = src ? [
-      ...(video ? [startField(src)] : []),
-      textField(src, 'artists', 'Artist', { class: 'av-artist' }),
-      disc ? discField(row, 'title', 'Title', { class: 'av-title' }) : textField(src, 'title', 'Title', { class: 'av-title' }),
-      disc ? discField(row, 'version', 'Version', { class: 'av-version' }) : textField(src, 'version', 'Version', { class: 'av-version' }),
-    ] : [];
+    const fields = src ? editFields(row) : [];
     const line2 = el('div', { class: 'av-line2', hidden: true }, ...fields);
     const issue = el('p', { class: 'av-issue t-caption', role: 'alert', hidden: true });
-    const meta = [];
-    const found = src ? effectiveMatch(src, st) : null;
     const slot = el('div', { class: 'wiz-songpick-slot', hidden: true });
-    if (found) {
-      const use = el('input', { type: 'checkbox', checked: !!st.useExisting, 'aria-label': `Use the existing song for ${name}` });
-      use.addEventListener('change', () => { st.useExisting = use.checked; if (use.checked) { st.include = true; box.checked = true; } ctx.touch(); onChange(); });
-      meta.push(st.link
-        ? el('span', { class: 'chip tint album-in-library wiz-linked', title: linkText(found) }, `Linked: ${linkText(found)}`)
-        : el('span', { class: 'chip tint album-in-library', title: linkText(found) }, 'In library'),
-      el('label', { class: 't-caption av-use' }, use, 'Use existing'));
-    } else if (src?.songId) {
-      meta.push(el('span', { class: 'chip tint album-in-library' }, 'In library'));
-    }
-    if (src && !src.songId) meta.push(linkControls(row, st, name, slot));
-    for (const w of src?.warnings || []) meta.push(el('span', { class: 't-caption muted av-warn' }, w));
+    const meta = metaNodes(row, name, box, slot);
     const lineName = el('span', { class: 'av-label t-body', title: name }, name);
     const li = el('li', { class: 'av-row wiz-row', 'data-row': row.id },
       el('div', { class: 'av-line1' },

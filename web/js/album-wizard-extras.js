@@ -43,7 +43,8 @@ export function genreArea(ctx) {
     sugs.replaceChildren(...hints.items.map((s) => {
       const on = !!s.mapped && have.has(s.mapped.toLowerCase());
       const label = SOURCE_LABEL[s.source] || s.source;
-      const tip = s.mapped ? `${label}${s.mapped.toLowerCase() === s.name.toLowerCase() ? '' : `: ${s.name}`}` : `${label}: not in the genre tree`;
+      const named = s.mapped && s.mapped.toLowerCase() === s.name.toLowerCase() ? '' : `: ${s.name}`;
+      const tip = s.mapped ? `${label}${named}` : `${label}: not in the genre tree`;
       const b = el('button', {
         class: `chip wiz-sug${s.mapped ? '' : ' unmapped'}${on ? ' on' : ''}`, type: 'button', title: tip, 'aria-pressed': String(on),
         'aria-disabled': s.mapped ? null : 'true', 'aria-label': `${s.mapped || s.name}, ${tip}`,
@@ -96,7 +97,8 @@ export function genreArea(ctx) {
     const fit = mine.filter((i) => i.mapped);
     ed.add(fit.map((i) => i.mapped));
     const lost = mine.length - fit.length;
-    rymNote.textContent = `${fit.length} ${plural(fit.length, 'genre', 'genres')} added${lost ? `, ${lost} not in the genre tree` : ''}.`;
+    const lostText = lost ? `, ${lost} not in the genre tree` : '';
+    rymNote.textContent = `${fit.length} ${plural(fit.length, 'genre', 'genres')} added${lostText}.`;
     rymIn.value = '';
   });
   rymIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); rymAdd.click(); } });

@@ -739,7 +739,7 @@ export function createTerrain(canvas, opts = {}) {
     const p = s.res.grid_p;
     gridUniforms(p, 4, 0);
     const n = STAR_VISIBLE[s.level];
-    if (!s.res.stars || !(n > 0)) return;
+    if (!s.res.stars || !n || n < 0) return;
     attribOff(3);
     gl.vertexAttrib1f(3, 0);
     setMel(null);

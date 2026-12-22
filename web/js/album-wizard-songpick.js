@@ -36,7 +36,8 @@ export function songPicker({ draft, rowKey, name, onPick, onClose }) {
   function paint() {
     if (!store.loaded) { status.textContent = 'Loading your library...'; list.replaceChildren(); shown = []; return; }
     shown = searchSongs(store.songs, input.value);
-    status.textContent = shown.length ? '' : (store.songs.length ? 'No song matches.' : 'Your library has no songs yet.');
+    const empty = store.songs.length ? 'No song matches.' : 'Your library has no songs yet.';
+    status.textContent = shown.length ? '' : empty;
     list.replaceChildren(...shown.map((s, n) => {
       const used = usedFor(draft, s.id, rowKey);
       const li = el('li', { class: 'wiz-songpick-item', role: 'option', id: `${id}-o${n}`, 'aria-selected': 'false', 'data-song': s.id },

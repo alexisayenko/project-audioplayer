@@ -1,6 +1,6 @@
 function insideBox(dlg, e) {
   const r = dlg.getBoundingClientRect?.();
-  if (!r || !r.width || !r.height || e.clientX === undefined) return false;
+  if (!r?.width || !r.height || e.clientX === undefined) return false;
   return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
 }
 

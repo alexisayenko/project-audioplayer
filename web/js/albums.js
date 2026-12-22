@@ -1,7 +1,7 @@
 import { api } from './api.js';
 import { store } from './store.js';
 import { player } from './player.js';
-import { genreEditor, GENRE_MAX } from './album-genre-editor.js';
+import { genreEditor } from './album-genre-editor.js';
 import { serviceIcons, LABELS } from './service-icons.js';
 import { can } from './guest.js';
 import { playlistsOn } from './playlists-store.js';
@@ -34,7 +34,7 @@ import { prefs, savePrefs } from './library-data.js';
 import { addAllToQueue, playAll } from './play-all.js';
 import { scrollTarget } from './reveal.js';
 import { ROW_FLASH_MS } from './constants.js';
-import { countOf, totalTime, albumLength, bpmRange, FACETS, facetValues, matchesFacets, matchesQuery, ALBUM_SORTS, albumPrefs, sortedAlbums, saveAlbumPrefs, ALBUM_GROUPS, groupedAlbums, foldedGroups, saveFolded } from './albums-model.js';
+import { countOf, totalTime, albumLength, bpmRange, FACETS, facetValues, matchesFacets, matchesQuery, ALBUM_SORTS, albumPrefs, saveAlbumPrefs, ALBUM_GROUPS, groupedAlbums, foldedGroups, saveFolded } from './albums-model.js';
 
 export { totalTime, bpmRange, facetValues, matchesFacets, openAddAlbum };
 export { ALBUMS_CHANGED, QUOTA_PER_HOUR, errorCode, youtubeErrorText } from './album-candidates.js';
@@ -308,7 +308,7 @@ export function openAlbumCard(album, opener = null) {
   if (!cachedTree()) loadGenreTree().then((t) => { if (t && dlg.open && dlg.querySelector('.album-card-head')) paint(); });
 }
 
-export { GENRE_MAX };
+export { GENRE_MAX } from './album-genre-editor.js';
 
 const linkedIds = (a) => (a.tracks || []).filter((t) => t.songId).map((t) => t.songId);
 
@@ -435,7 +435,7 @@ function albumPatch(album, form, nextGenres, nextLabels = null) {
   const artist = form.artist();
   if (artist !== (album.artist || '')) body.artist = artist;
   const yearText = form.year();
-  if (yearText && !/^[0-9]{1,4}$/.test(yearText)) return { error: { key: 'year', text: 'Year must be a whole number.' } };
+  if (yearText && !/^\d{1,4}$/.test(yearText)) return { error: { key: 'year', text: 'Year must be a whole number.' } };
   const year = yearText ? Number(yearText) : null;
   if (year !== (album.year || null)) body.year = year;
   if (form.type() !== normalType(album.type)) body.type = form.type();
@@ -786,13 +786,15 @@ export function mountAlbums(pane, id = albumIdOf(location.hash)) {
         return;
       }
       const grouped = albumPrefs.group === 'genre';
+      const byRow = (row) => all.find((a) => a.id === row.dataset.id);
+      const onListClick = (e) => {
+        const row = e.target.closest('li.song');
+        const album = row && !isRowControl(e.target) ? byRow(row) : null;
+        if (album) openAlbumCard(album, row.querySelector('.open'));
+      };
       const makeList = (albums) => {
         const list = el('ul', { class: 'songs album-list' }, albums.map(albumRow));
-        list.addEventListener('click', (e) => {
-          const row = e.target.closest('li.song');
-          const album = row && !isRowControl(e.target) ? all.find((a) => a.id === row.dataset.id) : null;
-          if (album) openAlbumCard(album, row.querySelector('.open'));
-        });
+        list.addEventListener('click', onListClick);
         paintCurrent(list);
         return list;
       };

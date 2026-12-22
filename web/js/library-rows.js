@@ -97,7 +97,9 @@ const playKeys = new WeakMap();
 // Everything in a row that follows the player: current, play/pause and queue membership. The position in the queue is not part of it: it moves for hundreds of rows at every press, so it is read when a row is pointed at or focused.
 export function playKey(s, cur) {
   const here = hasAudio(s) && !!cur && cur.id === s.id;
-  return `${here ? (player.playing ? 'p' : 'c') : '-'}${player.inQueue(s.id) ? 'q' : ''}`;
+  const playing = player.playing ? 'p' : 'c';
+  const queued = player.inQueue(s.id) ? 'q' : '';
+  return `${here ? playing : '-'}${queued}`;
 }
 
 export const rowPlayKey = (row) => playKeys.get(row);

@@ -1,7 +1,7 @@
-const TOTAL = /^total(?:\s+(?:length|time|duration|runtime))?\s*[:=-]?\s*(\d{1,3}:\d{2}(?::\d{2})?)\s*$/i;
-const TAIL = /(?:^|[\s|–—-])[(\[]?\s*(\d{1,3}:\d{2}(?::\d{2})?)\s*[)\]]?\s*$/;
+const TOTAL = /^total(?:\s+(?:length|time|duration|runtime))?\s*(?:[:=-]\s*)?(\d{1,3}:\d{2}(?::\d{2})?)\s*$/i;
+const TAIL = /(?:^|[\s|–—-])[([]?\s*(\d{1,3}:\d{2}(?::\d{2})?)\s*(?:[)\]]\s*)?$/;
 const LEAD = /^\s*\d+\s*(?:[.)]\s*|-\s+|\s+)/;
-const SPLIT = /\s+[-–—]\s+/;
+const SPLIT = /(?<!\s)\s+[-–—]\s+/;
 
 export function parseDuration(text) {
   const parts = String(text ?? '').trim().split(':').map(Number);
@@ -56,12 +56,12 @@ export function startsOf(tracks) {
 export const MISMATCH_SECONDS = 5;
 
 export function scaleStarts(starts, sum, target) {
-  if (!(sum > 0) || !(target > 0)) return starts.slice();
+  if (!sum || sum < 0 || !target || target < 0) return starts.slice();
   return starts.map((s) => Math.round((s * target) / sum));
 }
 
 export function mismatchText(sum, duration, clock) {
-  if (!(duration > 0) || Math.abs(sum - duration) <= MISMATCH_SECONDS) return '';
+  if (!duration || duration < 0 || Math.abs(sum - duration) <= MISMATCH_SECONDS) return '';
   const diff = clock(Math.abs(sum - duration));
   return `Track list is ${diff} ${sum < duration ? 'shorter' : 'longer'} than the video`;
 }

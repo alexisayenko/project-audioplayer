@@ -40,7 +40,8 @@ export function normalisePasted(text) {
   const parsed = parseTrackList(raw);
   if (parsed.tracks.length < 2 || parsed.tracks.some((t) => t.length === null)) return { text: raw, converted: false };
   const starts = startsOf(parsed.tracks);
-  const out = parsed.tracks.map((t, i) => `${formatClock(starts[i])} ${t.artist ? `${t.artist} - ` : ''}${t.title}`).join('\n');
+  const artistPrefix = (t) => (t.artist ? `${t.artist} - ` : '');
+  const out = parsed.tracks.map((t, i) => `${formatClock(starts[i])} ${artistPrefix(t)}${t.title}`).join('\n');
   return { text: out, converted: true };
 }
 
@@ -281,13 +282,20 @@ export function albumNow(draft) {
 
 export const discogsLabels = (resolved) => cleanLabels(resolved?.labels);
 
+function numberIncluded(rows, byKey) {
+  let seq = 0;
+  for (const row of rows) {
+    const r = byKey.get(row.src.key);
+    if (r.include) { seq += 1; r.no = seq; }
+  }
+}
+
 export function reviewView(draft) {
   const rows = reviewRows(draft);
   const byKey = new Map(draft.st.rows.map((r) => [r.key, { ...r, include: false, useExisting: false }]));
   const top = Math.max(0, ...draft.review.disc.map((d) => d.no));
   const hasDisc = draft.review.disc.length > 0;
   let extra = top;
-  let seq = 0;
   for (const row of rows) {
     const r = row.src ? byKey.get(row.src.key) : null;
     if (!r) continue;
@@ -303,12 +311,7 @@ export function reviewView(draft) {
       r.no = extra;
     }
   }
-  if (!hasDisc) {
-    for (const row of rows) {
-      const r = byKey.get(row.src.key);
-      if (r.include) { seq += 1; r.no = seq; }
-    }
-  }
+  if (!hasDisc) numberIncluded(rows, byKey);
   return { ...draft.st, album: albumNow(draft), rows: draft.st.rows.map((r) => byKey.get(r.key)) };
 }
 
@@ -380,7 +383,9 @@ export const downloadCount = (draft) => reviewView(draft).rows.filter((r) => r.i
 export function createLabel(draft) {
   if (draft.kind === 'video') return 'Download, cut and import';
   const fresh = downloadCount(draft);
-  return fresh ? `Import and download ${fresh} ${fresh === 1 ? 'track' : 'tracks'}` : 'Import the album';
+  if (!fresh) return 'Import the album';
+  const unit = fresh === 1 ? 'track' : 'tracks';
+  return `Import and download ${fresh} ${unit}`;
 }
 
 export const unreachable = (ex) => ex?.status === 0;

@@ -31,8 +31,9 @@ export function openAddAlbum(opener = null, { pollMs } = {}) {
   const foot = el('div', { class: 'add-foot wiz-foot' }, back, next);
 
   const say = (text, link, hint) => {
+    const extra = link ? [' ', link] : [];
     message.replaceChildren(
-      text ? el('p', { class: 'msg error' }, text, ...(link ? [' ', link] : [])) : '',
+      text ? el('p', { class: 'msg error' }, text, ...extra) : '',
       hint ? el('p', { class: 'muted t-caption' }, hint) : '');
   };
 

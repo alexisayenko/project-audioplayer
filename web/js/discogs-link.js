@@ -21,14 +21,19 @@ export function parseDiscogsLink(text) {
     return { ok: false, error: NOT_DISCOGS_LINK };
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return { ok: false, error: NOT_DISCOGS_LINK };
-  const host = url.hostname.toLowerCase();
+  return fromPath(url.hostname.toLowerCase(), url.pathname);
+}
+
+function fromPath(host, pathname) {
   if (host === 'discogs.com' || host === 'www.discogs.com') {
-    const m = WEB_PATH.exec(url.pathname);
+    const m = WEB_PATH.exec(pathname);
     return m ? found(m[1], m[2]) : { ok: false, error: NOT_DISCOGS_LINK };
   }
   if (host === 'api.discogs.com') {
-    const m = API_PATH.exec(url.pathname);
-    return m ? found(m[1] === 'masters' ? 'master' : 'release', m[2]) : { ok: false, error: NOT_DISCOGS_LINK };
+    const m = API_PATH.exec(pathname);
+    if (!m) return { ok: false, error: NOT_DISCOGS_LINK };
+    const kind = m[1] === 'masters' ? 'master' : 'release';
+    return found(kind, m[2]);
   }
   return { ok: false, error: NOT_DISCOGS_LINK };
 }

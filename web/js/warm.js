@@ -28,7 +28,7 @@ export function createWarmer({
     try {
       if (ac) flying.set(id, ac);
       const done = fetchFn(urlOf(id), { headers: { Range: 'bytes=0-1' }, credentials: 'same-origin', priority, signal: ac?.signal });
-      Promise.resolve(done).then((r) => { settled(); r?.body?.cancel?.(); }, settled).catch(() => {});
+      Promise.resolve(done).then((r) => { settled(); return r?.body?.cancel?.(); }, settled).catch(() => {});
     } catch { settled(); /* a warm-up never throws */ }
     return () => ac?.abort();
   }

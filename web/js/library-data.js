@@ -111,7 +111,7 @@ export function visibleSongs(sel = prefs.sel) {
   list.sort(cmp);
   if (!prefs.reverse) return list;
   if (!missing) return list.reverse();
-  return [...list.filter((s) => !missing(s)).reverse(), ...list.filter(missing)];
+  return [...list.filter((s) => !missing(s)).reverse(), ...list.filter((s) => missing(s))];
 }
 
 export function selectedIn(catId) {

@@ -8,7 +8,8 @@ function* ancestry(n) {
 const dataAttr = (k) => `data-${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}`;
 
 export class DomNode {
-  constructor() { this.childNodes = []; this.parentNode = null; }
+  childNodes = [];
+  parentNode = null;
   get nodeType() { return this._type; }
   get parentElement() { return this.parentNode?._type === 1 ? this.parentNode : null; }
   get firstChild() { return this.childNodes[0] || null; }

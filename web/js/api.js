@@ -343,7 +343,8 @@ export const api = {
   coverSuggestions: (id, signal) => request('GET', `/songs/${q(id)}/cover/suggestions`, undefined, signal),
   coverUrl: (id, v, size) => {
     const params = [v ? `v=${encodeURIComponent(v)}` : '', coverEpoch ? `r=${coverEpoch}` : '', size ? `size=${size}` : ''].filter(Boolean).join('&');
-    return `/covers/${q(id)}${params ? `?${params}` : ''}`;
+    const query = params ? `?${params}` : '';
+    return `/covers/${q(id)}${query}`;
   },
   bumpCovers: () => { coverEpoch += 1; },
 };

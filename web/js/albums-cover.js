@@ -52,7 +52,8 @@ export function albumCoverSection(album, onChanged = () => {}) {
 
   const linkedCount = () => (album.tracks || []).filter((t) => t.songId && store.get(t.songId)).length;
   const paintSongs = () => {
-    const why = album.coverFrom !== 'album' ? 'Set a cover of its own first' : !linkedCount() ? 'No linked songs' : '';
+    let why = linkedCount() ? '' : 'No linked songs';
+    if (album.coverFrom !== 'album') why = 'Set a cover of its own first';
     toSongs.disabled = busy || !!why;
     toSongs.textContent = replacing ? `Replace art on ${replacing} ${plural(replacing, 'song', 'songs')}` : 'Use for songs';
     hint.textContent = why;

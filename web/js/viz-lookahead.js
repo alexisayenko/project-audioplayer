@@ -356,7 +356,10 @@ export function createLookahead({
   const evs = ['loadstart', 'emptied', 'seeking', 'seeked', 'loadedmetadata', 'canplay', 'playing', 'pause', 'progress', 'timeupdate'];
   for (const t of evs) audio?.addEventListener?.(t, onAudio);
   const onVisibility = () => { if (hidden()) { sync(); emit(); } else onAudio({ type: 'visibilitychange' }); };
-  const onPageHide = () => { if (status === 'loading' && stage !== 'wait') toWait(); cancelPre(); };
+  const onPageHide = () => {
+    if (status === 'loading' && stage !== 'wait') toWait();
+    cancelPre();
+  };
   win.document?.addEventListener?.('visibilitychange', onVisibility);
   win.addEventListener?.('pagehide', onPageHide);
 

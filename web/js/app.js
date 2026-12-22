@@ -247,8 +247,11 @@ try {
 syncGuestUi();
 route();
 void loadLegal(legalEl, legalCtx);
-startBackgroundLoad().catch(() => { /* background load is best effort */ });
-import('./update-check.js').then((m) => m.startUpdateCheck()).catch(() => { /* update checks are optional */ });
+function startLateWork() {
+  startBackgroundLoad().catch(() => { /* background load is best effort */ });
+  import('./update-check.js').then((m) => m.startUpdateCheck()).catch(() => { /* update checks are optional */ });
+}
+startLateWork();
 
 const warn = document.getElementById('sync-warn');
 const led = document.getElementById('server-led');

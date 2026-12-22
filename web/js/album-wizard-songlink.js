@@ -9,7 +9,7 @@ const key = (s) => fold(s).replaceAll(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const added = (s) => String(s?.added_at ?? '');
 
 export function searchSongs(songs, query, limit = LINK_LIMIT) {
-  const list = Array.isArray(songs) ? songs.filter((s) => s && s.id) : [];
+  const list = Array.isArray(songs) ? songs.filter((s) => s?.id) : [];
   const tokens = key(query).split(' ').filter(Boolean);
   if (!tokens.length) return [...list].sort((a, b) => added(b).localeCompare(added(a))).slice(0, limit);
   const whole = tokens.join(' ');
@@ -18,7 +18,9 @@ export function searchSongs(songs, query, limit = LINK_LIMIT) {
     const title = key(titleLine(s));
     const hay = `${key(artistLine(s))} ${title}`;
     if (!tokens.every((t) => hay.includes(t))) continue;
-    scored.push({ s, rank: title.startsWith(whole) ? 0 : title.includes(whole) ? 1 : 2, title });
+    let rank = title.includes(whole) ? 1 : 2;
+    if (title.startsWith(whole)) rank = 0;
+    scored.push({ s, rank, title });
   }
   scored.sort((a, b) => a.rank - b.rank || a.title.localeCompare(b.title));
   return scored.slice(0, limit).map((x) => x.s);

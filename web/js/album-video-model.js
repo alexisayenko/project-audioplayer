@@ -1,7 +1,8 @@
 import { plural } from './dom.js';
-import { ALBUM_TYPES, normalType, lengthText, trackClock, joinArtists, splitArtists, extraLinks, renumber, albumOf, albumPayload, nameOf, baseRow } from './album-draft-model.js';
+import { lengthText, trackClock, splitArtists, renumber, albumOf, albumPayload, nameOf, baseRow } from './album-draft-model.js';
 
-export { ALBUM_TYPES, normalType, lengthText, trackClock, joinArtists, splitArtists, renumber };
+export { ALBUM_TYPES, normalType, joinArtists } from './album-draft-model.js';
+export { lengthText, trackClock, splitArtists, renumber };
 
 export const MAX_TRACKS = 100;
 export const MAX_SECONDS = 4 * 3600;

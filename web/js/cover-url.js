@@ -11,7 +11,7 @@ export const SMALL_PX = 40;
 // Smallest server thumbnail that still looks sharp at `px` CSS pixels on this screen (a thumbnail is a square centre-crop).
 export function thumbSize(px, dpr = globalThis.devicePixelRatio || 1) {
   const need = px * Math.min(dpr, 3) * 0.9;
-  return COVER_SIZES.find((s) => s >= need) ?? COVER_SIZES[COVER_SIZES.length - 1];
+  return COVER_SIZES.find((s) => s >= need) ?? COVER_SIZES.at(-1);
 }
 
 export const coverUrl = (song, px, dpr) => api.coverUrl(song.id, song.cover_v, thumbSize(px, dpr));

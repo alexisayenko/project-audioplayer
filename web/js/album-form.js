@@ -42,6 +42,26 @@ export function albumLinksPanel(initial = {}, id = 'album-links') {
 
 const SUGGEST_NAMES = { discogs: 'Discogs', wikipedia: 'Wikipedia' };
 
+function fillLinks(lk, res) {
+  const filled = [];
+  let found = 0;
+  for (const key of Object.keys(SUGGEST_NAMES)) {
+    const url = typeof res?.[key] === 'string' && httpUrl(res[key]) ? res[key] : '';
+    if (!url) continue;
+    found += 1;
+    if (lk.inputs[key].value.trim()) continue;
+    lk.inputs[key].value = url;
+    lk.inputs[key].dispatchEvent(new Event('input', { bubbles: true }));
+    filled.push(SUGGEST_NAMES[key]);
+  }
+  return { found, filled };
+}
+
+function suggestedText({ found, filled }, res) {
+  if (found) return filled.length ? `Found ${filled.join(' and ')}.` : 'Found links, but those fields are already filled.';
+  return res?.searchError === 'discogs_unavailable' ? 'Nothing found (Discogs is not configured).' : 'Nothing found.';
+}
+
 export function suggestLinks({ lk, titleF, artistsF, yearIn, lookup = api.albumSuggestLinks }) {
   const btn = el('button', { class: 'icon sq-btn lk-suggest', type: 'button', title: 'Suggest links', 'aria-label': 'Suggest links' }, icon('sparkles', 'inline'));
   const status = el('p', { class: 't-caption muted lk-suggest-status', role: 'status', 'aria-live': 'polite' });
@@ -60,20 +80,7 @@ export function suggestLinks({ lk, titleF, artistsF, yearIn, lookup = api.albumS
     }
     btn.disabled = false;
     btn.removeAttribute('aria-busy');
-    const filled = [];
-    let found = 0;
-    for (const key of Object.keys(SUGGEST_NAMES)) {
-      const url = typeof res?.[key] === 'string' && httpUrl(res[key]) ? res[key] : '';
-      if (!url) continue;
-      found += 1;
-      if (lk.inputs[key].value.trim()) continue;
-      lk.inputs[key].value = url;
-      lk.inputs[key].dispatchEvent(new Event('input', { bubbles: true }));
-      filled.push(SUGGEST_NAMES[key]);
-    }
-    if (found) status.textContent = filled.length ? `Found ${filled.join(' and ')}.` : 'Found links, but those fields are already filled.';
-    else if (res?.searchError === 'discogs_unavailable') status.textContent = 'Nothing found (Discogs is not configured).';
-    else status.textContent = 'Nothing found.';
+    status.textContent = suggestedText(fillLinks(lk, res), res);
   });
   return { btn, status };
 }

@@ -115,6 +115,8 @@ function changeCoverBtn(song, cls) {
   return b;
 }
 
+const labelsText = (labels) => `${labels.length === 1 ? 'Label' : 'Labels'}: ${labels.join(', ')}`;
+
 function headBlock(song, m) {
   const title = el('h2', { id: 'song-card-title', class: 't-title' }, titleNodes(song));
   const sub = m.sub ? el('p', { class: 'card-sub t-subhead' }, m.sub) : null;
@@ -251,7 +253,7 @@ function detailsBlock(m, songId) {
     m.yearFact ? el('span', { class: 'detail' }, `Year: ${m.yearFact}`) : null,
     ...m.details.map((d) => el('span', { class: 'detail' }, d)),
     m.albums.length ? el('span', { class: 'detail' }, `${albumsLabel(m.albums)}: ${m.albums.join(', ')}`) : null,
-    m.labels.length ? el('span', { class: 'detail card-labels' }, `${m.labels.length === 1 ? 'Label' : 'Labels'}: ${m.labels.join(', ')}`) : null,
+    m.labels.length ? el('span', { class: 'detail card-labels' }, labelsText(m.labels)) : null,
   ].filter(Boolean);
   return items.length ? el('p', { class: 'facts t-caption card-details' }, ...items) : null;
 }

@@ -92,7 +92,7 @@ export function watchMedia(audio) {
 export const coverLoadState = () => ({ paused, loading: slots.size, waiting: queue.length });
 
 export function resetCoverLoader() {
-  for (const img of [...slots.keys()]) release(img);
+  Array.from(slots.keys()).forEach((img) => release(img));
   queue.length = 0;
   resumeCovers();
 }

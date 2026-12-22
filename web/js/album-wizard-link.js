@@ -29,6 +29,11 @@ export function mountLink(ctx) {
   });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ctx.submit(); } });
 
+  function readErrorText(ex, video) {
+    if (unreachable(ex)) return offline() ? OFFLINE_MESSAGE : 'The server could not be reached. Check the connection and try again.';
+    return video ? previewErrorText(ex) : youtubeErrorText(ex);
+  }
+
   async function read(c) {
     const video = c.kind === 'video';
     ctx.busy(true, video ? 'Reading the video...' : 'Reading the playlist...');
@@ -44,9 +49,7 @@ export function mountLink(ctx) {
       applyPreview(draft, c.kind, c.url, preview);
       ctx.go('details');
     } catch (ex) {
-      if (!ctx.live()) return;
-      if (unreachable(ex)) ctx.say(offline() ? OFFLINE_MESSAGE : 'The server could not be reached. Check the connection and try again.');
-      else ctx.say(video ? previewErrorText(ex) : youtubeErrorText(ex));
+      if (ctx.live()) ctx.say(readErrorText(ex, video));
     } finally {
       ctx.busy(false);
     }

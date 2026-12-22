@@ -10,6 +10,11 @@ const noop = () => {};
 const run = (_name, fn) => fn();
 const tenth = (n) => Math.round(n * 10) / 10;
 
+function push(list, item, cap) {
+  list.push(item);
+  if (list.length > cap) list.shift();
+}
+
 export const PHASE_PREFIX = 'phase: ';
 
 export function readEnabled(win = globalThis) {
@@ -37,11 +42,6 @@ export function createPerf({ win = globalThis, enabled = readEnabled(win) } = {}
   let rafSeq = 0;
   const audios = new WeakSet();
   const taps = new Set();
-
-  function push(list, item, cap) {
-    list.push(item);
-    if (list.length > cap) list.shift();
-  }
 
   function mark(name, detail) {
     const t = now();
@@ -82,13 +82,13 @@ export function createPerf({ win = globalThis, enabled = readEnabled(win) } = {}
     raf(step);
   }
 
-  function begin(label = 'click', detail) {
+  function begin(label, detail) {
     entries.length = 0;
     gaps.length = 0;
     base = now();
     armed = true;
     sawTime = false;
-    mark(label, detail);
+    mark(label === undefined ? 'click' : label, detail);
     watchFrames();
   }
 
@@ -192,7 +192,8 @@ export function createPerf({ win = globalThis, enabled = readEnabled(win) } = {}
 
   win.document?.addEventListener?.('click', (e) => {
     const target = e.target?.closest?.('button, a, [role="button"], li, tr') ?? e.target;
-    const detail = `${target?.tagName ?? ''}${target?.id ? `#${target.id}` : ''}`.toLowerCase();
+    const hash = target?.id ? `#${target.id}` : '';
+    const detail = `${target?.tagName ?? ''}${hash}`.toLowerCase();
     if (armed && now() - base < SESSION_MS) mark('click again', detail); else begin('click', detail);
   }, true);
 

@@ -15,6 +15,10 @@ const GROUPS = {
 };
 const PRELOAD_ORDER = ['lazy-ui', 'lazy-genres'];
 const posix = (p) => p.split(sep).join('/');
+const byCodeUnit = (a, b) => {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+};
 
 function stylesheets() {
   const html = readFileSync(join(root, 'index.html'), 'utf8');
@@ -119,7 +123,7 @@ async function build() {
   const minified = await esbuild.transform(css, { loader: 'css', minify: true, target: TARGET, legalComments: 'none' });
   writeFileSync(join(dist, 'app.css'), minified.code);
   const outputs = result.metafile.outputs;
-  const modules = Object.keys(result.metafile.inputs).map(posix).filter((p) => p.startsWith('js/') && p.endsWith('.js')).sort();
+  const modules = Object.keys(result.metafile.inputs).map(posix).filter((p) => p.startsWith('js/') && p.endsWith('.js')).sort(byCodeUnit);
   const digest = sourceDigest(modules, sheets);
   const { tier1, tier2 } = layout(outputs);
   const manifest = { esbuild: ESBUILD, sources: digest, modules, stylesheets: sheets, css: 'dist/app.css', entry: 'dist/app.js', icons: 'dist/icons.js', tier1, tier2 };

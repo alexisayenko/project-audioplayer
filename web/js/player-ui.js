@@ -60,7 +60,8 @@ export function setToggle(ids, on, label, iconName) {
 }
 
 export function setCover(img, song, px = 0) {
-  const src = song?.cover ? (px ? coverUrl(song, px) : api.coverUrl(song.id, song.cover_v)) : '';
+  let src = '';
+  if (song?.cover) src = px ? coverUrl(song, px) : api.coverUrl(song.id, song.cover_v);
   if (img.dataset.src === src) return;
   img.dataset.src = src;
   if (src) img.src = src; else img.removeAttribute('src');

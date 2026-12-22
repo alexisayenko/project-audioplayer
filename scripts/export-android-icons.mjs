@@ -50,7 +50,7 @@ const num = (v) => {
 
 function attrs(tag) {
   const out = {};
-  for (const m of tag.matchAll(/([a-zA-Z0-9-]+)="([^"]*)"/g)) out[m[1]] = m[2];
+  for (const m of tag.matchAll(/(?<![a-zA-Z0-9-])([a-zA-Z0-9-]+)="([^"]*)"/g)) out[m[1]] = m[2];
   return out;
 }
 
@@ -107,8 +107,7 @@ function kotlin() {
   for (const [name, def] of Object.entries(all)) {
     const ps = parts(def);
     if (!ps) { skipped.push(name); continue; }
-    lines.push(`    val ${name}: ImageVector by lazy {`);
-    lines.push(`        dsIconVector("${name}") {`);
+    lines.push(`    val ${name}: ImageVector by lazy {`, `        dsIconVector("${name}") {`);
     for (const p of ps) lines.push(`            part("${p.d}", fill = ${p.fill}, stroke = ${p.stroke})`);
     lines.push('        }', '    }', '');
   }

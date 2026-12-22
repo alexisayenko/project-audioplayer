@@ -24,8 +24,12 @@ const squash = (s) => String(s).split(/\s+/).filter(Boolean).join(' ');
 function trimSet(text, set, { start = true, end = true } = {}) {
   let from = 0;
   let to = text.length;
-  while (start && from < to && set.includes(text[from])) from += 1;
-  while (end && to > from && set.includes(text[to - 1])) to -= 1;
+  if (start) {
+    while (from < to && set.includes(text[from])) from += 1;
+  }
+  if (end) {
+    while (to > from && set.includes(text[to - 1])) to -= 1;
+  }
   return text.slice(from, to);
 }
 

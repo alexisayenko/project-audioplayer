@@ -48,7 +48,10 @@ export function mountReview(ctx) {
   const toggle = el('button', { class: 'link-btn t-caption av-select-all', type: 'button' });
   const problems = el('p', { class: 't-caption muted av-problems', role: 'status' });
   const quota = el('p', { class: 't-caption muted album-quota', hidden: draft.kind !== 'playlist' });
-  const rows = mountRows(ctx, (redraw, focus) => { if (redraw) rows.draw(focus); paint(); });
+  const rows = mountRows(ctx, (redraw, focus) => {
+    if (redraw) rows.draw(focus);
+    paint();
+  });
   const bare = draft.kind === 'video' && draft.st.rows.length === 0;
   const noTracks = el('p', { class: 'muted t-subhead wiz-no-tracks', hidden: !bare }, 'No time codes were found in this video, so there are no YouTube tracks yet.');
   const paste = draft.kind === 'video' ? mountPaste(ctx, { empty: bare }).node : null;

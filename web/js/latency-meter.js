@@ -21,6 +21,29 @@ const describe = (n) => {
   return `${(t?.tagName ?? '').toLowerCase()}${t?.id ? `#${t.id}` : ''}`;
 };
 
+const METHOD_TEXT = { none: 'method: -', level: 'method: level (analyser)', timeupdate: 'method: timeupdate (no analyser)' };
+
+function soundText(s) {
+  if (s.soundMs != null) return `first sound at ${Math.round(s.soundMs)} ms`;
+  if (s.marks.length === 0) return 'press Play';
+  return s.active ? 'waiting for sound' : 'no sound found';
+}
+
+function cellText(v) {
+  if (v === undefined) return 'e';
+  return v === null ? 'n' : String(v);
+}
+
+function cellClass(v) {
+  if (v === undefined) return 'lm-e';
+  return v === null ? 'lm-n' : '';
+}
+
+function markItem(m) {
+  const detail = m.detail ? ` ${m.detail}` : '';
+  return el('li', {}, el('b', {}, String(m.ms)), ` ${m.name}${detail}`);
+}
+
 /**
  * The on-screen latency meter (PLY-212): a fixed panel that restarts at every press on Play, counts milliseconds, samples the audio level every 100 ms and reports the first sound.
  * Started only when the meter is switched on (`latency-flag.js`); nothing of it is loaded otherwise.
@@ -75,29 +98,34 @@ export function startLatencyMeter({ audio = document.getElementById('audio'), wi
   function render(t) {
     const s = core.snapshot(t);
     text(ui.ms, 'ms', String(Math.round(s.ms)));
-    const hit = s.soundMs != null;
-    ui.sound.classList.toggle('lm-hit', hit);
-    const idle = s.marks.length === 0;
-    text(ui.sound, 'sound', hit ? `first sound at ${Math.round(s.soundMs)} ms` : idle ? 'press Play' : s.active ? 'waiting for sound' : 'no sound found');
+    ui.sound.classList.toggle('lm-hit', s.soundMs != null);
+    text(ui.sound, 'sound', soundText(s));
     const level = s.level;
-    text(ui.meta, 'meta', `${s.method === 'none' ? 'method: -' : s.method === 'level' ? 'method: level (analyser)' : 'method: timeupdate (no analyser)'}  ctx: ${shown.ctx ?? '-'}`);
+    text(ui.meta, 'meta', `${METHOD_TEXT[s.method]}  ctx: ${shown.ctx ?? '-'}`);
     text(ui.levelNum, 'level', level == null ? '-' : String(level));
     ui.levelBar.style.setProperty('--v', String(level ?? 0));
+    renderStrip(s.strip);
+    renderMarks(s.marks);
+  }
+
+  function renderStrip(strip) {
     for (let i = 0; i < STRIP_LEN; i++) {
-      const v = s.strip[s.strip.length - STRIP_LEN + i];
+      const v = strip[strip.length - STRIP_LEN + i];
       const key = `strip${i}`;
-      const val = v === undefined ? 'e' : v === null ? 'n' : String(v);
+      const val = cellText(v);
       if (shown[key] === val) continue;
       shown[key] = val;
       const cell = ui.strip[i];
       cell.style.setProperty('--v', v == null ? '0' : String(v));
-      cell.className = v === undefined ? 'lm-e' : v === null ? 'lm-n' : '';
+      cell.className = cellClass(v);
     }
-    if (s.marks.length !== shownMarks) {
-      shownMarks = s.marks.length;
-      ui.marks.replaceChildren(...s.marks.map((m) => el('li', {}, el('b', {}, String(m.ms)), ` ${m.name}${m.detail ? ` ${m.detail}` : ''}`)));
-      ui.marks.scrollTop = ui.marks.scrollHeight;
-    }
+  }
+
+  function renderMarks(marks) {
+    if (marks.length === shownMarks) return;
+    shownMarks = marks.length;
+    ui.marks.replaceChildren(...marks.map(markItem));
+    ui.marks.scrollTop = ui.marks.scrollHeight;
   }
 
   function stopLoops() {
@@ -342,7 +370,7 @@ export function startLatencyMeter({ audio = document.getElementById('audio'), wi
     setTimeout(() => { raiseQueued = false; raise(); }, 0);
   });
   dialogs.observe(doc.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
-  const onResize = () => { if (panel.style.left) place(parseFloat(panel.style.left), parseFloat(panel.style.top)); };
+  const onResize = () => { if (panel.style.left) place(Number.parseFloat(panel.style.left), Number.parseFloat(panel.style.top)); };
   win.addEventListener('resize', onResize);
 
   doc.body.append(panel);

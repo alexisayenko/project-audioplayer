@@ -17,7 +17,7 @@ export function phaseRows(marks) {
   for (const m of marks) {
     if (!m.name.startsWith(PHASE)) continue;
     const name = m.name.slice(PHASE.length);
-    const dur = parseFloat(m.detail);
+    const dur = Number.parseFloat(m.detail);
     if (!Number.isFinite(dur)) continue;
     const row = by.get(name) ?? { name, ms: 0, runs: 0, endMs: 0 };
     row.ms = tenth(row.ms + dur);
@@ -31,8 +31,8 @@ export function phaseRows(marks) {
 /** Peak of a time-domain byte buffer (128 is silence) on a 0 to 100 scale. */
 export function levelOfBytes(bytes) {
   let peak = 0;
-  for (let i = 0; i < bytes.length; i++) {
-    const d = Math.abs(bytes[i] - 128);
+  for (const byte of bytes) {
+    const d = Math.abs(byte - 128);
     if (d > peak) peak = d;
   }
   return Math.min(100, Math.round((peak / 128) * 100));
@@ -45,7 +45,7 @@ export function describeLayout(bytes) {
   let pos = 0;
   while (pos + 8 <= bytes.length && boxes.length < 12) {
     let size = view.getUint32(pos);
-    const kind = String.fromCharCode(bytes[pos + 4], bytes[pos + 5], bytes[pos + 6], bytes[pos + 7]);
+    const kind = String.fromCodePoint(bytes[pos + 4], bytes[pos + 5], bytes[pos + 6], bytes[pos + 7]);
     if (size === 1 && pos + 16 <= bytes.length) size = Number(view.getBigUint64(pos + 8));
     boxes.push(kind);
     if (size < 8) break;
@@ -58,7 +58,9 @@ export function describeLayout(bytes) {
   let verdict = 'unknown (moov and mdat not both reached in the first bytes)';
   if (fast) verdict = 'moov first: fast start';
   else if (slow) verdict = 'moov AFTER mdat: Safari must read the whole file before it can play';
-  return { boxes, verdict, faststart: fast ? true : slow ? false : null };
+  let faststart = slow ? false : null;
+  if (fast) faststart = true;
+  return { boxes, verdict, faststart };
 }
 
 const PLAY_SELECTOR = '.act-play, #mini-play, #side-mini-play, #viz-play, #mini-cover-btn, #cover-toggle, #mini-next, #mini-prev, #side-mini-next, #viz-next, #viz-prev';
@@ -93,6 +95,21 @@ export const RESOURCE_WINDOW_MS = 5000;
 const EARLIER_MS = 30000;
 const API_INITIATORS = new Set(['fetch', 'xmlhttprequest', 'other', 'beacon']);
 
+function inRun(r, file, t0, windowMs) {
+  if (!file && !API_INITIATORS.has(r.initiatorType)) return false;
+  if (r.startTime < t0 && !(r.responseEnd > t0 && r.startTime >= t0 - EARLIER_MS)) return false;
+  return r.startTime <= t0 + windowMs;
+}
+
+function requester(id, prevId, curId) {
+  if (id == null) return 'other';
+  if (id === prevId && prevId !== curId) return 'prev';
+  return id === curId ? 'cur' : 'other';
+}
+
+const connectMs = (r) => (r.connectEnd > r.connectStart ? tenth(r.connectEnd - r.connectStart) : 0);
+const sizeOf = (r) => r.transferSize || r.encodedBodySize || 0;
+
 /**
  * Resource Timing rows for the `windowMs` after the press at `t0` (offsets in ms from `t0`, negative for a request that started earlier and was still running at the press).
  * Every `/files/` request is listed, with `who`: `cur` (the song of this run), `prev` (the song that was loaded at the press, when it is another one) or `other` (a warm-up for some other song); script-made requests that are not `/files/` (plays upload, listening, peaks) are listed as `api`.
@@ -103,20 +120,17 @@ export function resourceRows(entries, t0, { prevId = null, curId = null, windowM
   for (const r of entries) {
     const name = String(r.name);
     const file = name.includes('/files/');
-    if (!file && !API_INITIATORS.has(r.initiatorType)) continue;
-    const early = r.startTime < t0;
-    if (early && !(r.responseEnd > t0 && r.startTime >= t0 - EARLIER_MS)) continue;
-    if (r.startTime > t0 + windowMs) continue;
+    if (!inRun(r, file, t0, windowMs)) continue;
     const id = file ? fileIdOf(name) : null;
     rows.push({
       name: name.replace(/^[a-z]+:\/\/[^/]+/, '').slice(0, 28),
-      who: !file ? 'api' : id != null && id === prevId && prevId !== curId ? 'prev' : id != null && id === curId ? 'cur' : 'other',
+      who: file ? requester(id, prevId, curId) : 'api',
       start: tenth(r.startTime - t0),
-      connect: r.connectEnd > r.connectStart ? tenth(r.connectEnd - r.connectStart) : 0,
+      connect: connectMs(r),
       requestStart: off(r.requestStart),
       responseStart: off(r.responseStart),
       responseEnd: off(r.responseEnd),
-      bytes: r.transferSize || r.encodedBodySize || 0,
+      bytes: sizeOf(r),
     });
   }
   return rows.sort((a, b) => a.start - b.start);
@@ -178,8 +192,21 @@ export function createMeterCore({ stripLen = STRIP_LEN, soundLevel = SOUND_LEVEL
   }
 
   function method() {
-    if (!run || run.levelFromStart == null) return 'none';
+    if (run?.levelFromStart == null) return 'none';
     return run.levelFromStart ? 'level' : 'timeupdate';
+  }
+
+  function listen(at, level) {
+    if (level <= soundLevel) {
+      run.above = 0;
+      return;
+    }
+    if (run.above === 0) run.aboveStart = at;
+    run.above += 1;
+    if (run.above >= soundRun && run.levelSoundMs == null) {
+      run.levelSoundMs = tenth(run.aboveStart);
+      mark('first sound (level)', run.t0 + run.aboveStart, `level>${soundLevel} x${soundRun}`);
+    }
   }
 
   /** One 100 ms reading: `level` is 0 to 100, or null when there is no analyser. Returns false once the run is over. */
@@ -192,24 +219,14 @@ export function createMeterCore({ stripLen = STRIP_LEN, soundLevel = SOUND_LEVEL
     if (run.samples.length > MAX_SAMPLES) run.samples.shift();
     run.strip.push(level);
     if (run.strip.length > stripLen) run.strip.shift();
-    const counts = level != null && run.armedAt != null && at >= run.armedAt;
-    if (counts && level > soundLevel) {
-      if (run.above === 0) run.aboveStart = at;
-      run.above += 1;
-      if (run.above >= soundRun && run.levelSoundMs == null) {
-        run.levelSoundMs = tenth(run.aboveStart);
-        mark('first sound (level)', run.t0 + run.aboveStart, `level>${soundLevel} x${soundRun}`);
-      }
-    } else if (counts) {
-      run.above = 0;
-    }
+    if (level != null && run.armedAt != null && at >= run.armedAt) listen(at, level);
     const sound = soundMs();
     if ((sound != null && at >= sound + tailMs) || at >= giveUpMs) run.doneAt = tenth(at);
     return run.doneAt == null;
   }
 
   function timeupdate(t, currentTime) {
-    if (!run || run.progressMs != null || run.armedAt == null || !(currentTime > 0)) return;
+    if (!run || run.progressMs != null || run.armedAt == null || !currentTime || currentTime < 0) return;
     run.progressMs = tenth(ms(t));
     mark('first timeupdate>0', t, `t${tenth(currentTime)}`);
   }
@@ -241,31 +258,56 @@ export function createMeterCore({ stripLen = STRIP_LEN, soundLevel = SOUND_LEVEL
     };
   }
 
-  function toText() {
-    if (!run) return 'Latency meter: no run yet';
+  function firstSoundLine() {
     const s = soundMs();
     const m = method();
-    const lines = ['Latency meter run'];
-    for (const f of run.facts) lines.push(`${f.key}: ${f.value}`);
-    lines.push(`first sound: ${s == null ? 'not detected' : `${s} ms`} (method: ${m}${m === 'level' ? `, level>${soundLevel} for ${soundRun} samples` : ', no analyser at press'})`);
-    if (run.levelSoundMs != null) lines.push(`first sound by level: ${run.levelSoundMs} ms`);
-    lines.push(`first timeupdate>0: ${run.progressMs == null ? 'none' : `${run.progressMs} ms`}`);
-    lines.push('marks (ms from press):');
-    for (const x of run.marks) lines.push(`  ${String(x.ms).padStart(8)}  ${x.name}${x.detail ? ` ${x.detail}` : ''}`);
+    const found = s == null ? 'not detected' : `${s} ms`;
+    const how = m === 'level' ? `, level>${soundLevel} for ${soundRun} samples` : ', no analyser at press';
+    return `first sound: ${found} (method: ${m}${how})`;
+  }
+
+  function markLines() {
+    return run.marks.map((x) => {
+      const detail = x.detail ? ` ${x.detail}` : '';
+      return `  ${String(x.ms).padStart(8)}  ${x.name}${detail}`;
+    });
+  }
+
+  function phaseLines() {
     const phases = phaseRows(run.marks);
-    if (phases.length) {
-      lines.push('phases (ms of main-thread work in each part of the press pipeline, longest first; end = when its last run ended, ms from press):');
-      for (const p of phases) lines.push(`  ${String(p.ms).padStart(8)} ms  ${p.name}${p.runs > 1 ? ` (${p.runs} runs)` : ''}  end ${p.endMs}`);
-    }
-    if (run.resources.length) {
-      lines.push(`requests in the first ${RESOURCE_WINDOW_MS / 1000} s (ms from press, Resource Timing; who: cur = this song, prev = the song loaded at the press, other = another song or a warm-up, api = not a file; a request cancelled or still pending is not listed; connect > 0 means a new connection):`);
-      for (const r of run.resources) lines.push(`  [${r.who}] ${r.name} start ${r.start}${r.start < 0 ? ' (before the press)' : ''} connect ${r.connect} requestStart ${r.requestStart} responseStart ${r.responseStart} responseEnd ${r.responseEnd} bytes ${r.bytes}`);
-    } else {
-      lines.push('requests: none listed (Resource Timing has none for this run; Safari may omit media requests)');
-    }
-    lines.push('levels (0-100 every 100 ms, - = no analyser):');
-    lines.push(run.samples.map((x) => (x.length > 1 ? x[1] : '-')).join(' '));
-    return lines.join('\n');
+    if (!phases.length) return [];
+    const rows = phases.map((p) => {
+      const runs = p.runs > 1 ? ` (${p.runs} runs)` : '';
+      return `  ${String(p.ms).padStart(8)} ms  ${p.name}${runs}  end ${p.endMs}`;
+    });
+    return ['phases (ms of main-thread work in each part of the press pipeline, longest first; end = when its last run ended, ms from press):', ...rows];
+  }
+
+  function requestLines() {
+    if (!run.resources.length) return ['requests: none listed (Resource Timing has none for this run; Safari may omit media requests)'];
+    const rows = run.resources.map((r) => {
+      const early = r.start < 0 ? ' (before the press)' : '';
+      return `  [${r.who}] ${r.name} start ${r.start}${early} connect ${r.connect} requestStart ${r.requestStart} responseStart ${r.responseStart} responseEnd ${r.responseEnd} bytes ${r.bytes}`;
+    });
+    return [`requests in the first ${RESOURCE_WINDOW_MS / 1000} s (ms from press, Resource Timing; who: cur = this song, prev = the song loaded at the press, other = another song or a warm-up, api = not a file; a request cancelled or still pending is not listed; connect > 0 means a new connection):`, ...rows];
+  }
+
+  function toText() {
+    if (!run) return 'Latency meter: no run yet';
+    const progress = run.progressMs == null ? 'none' : `${run.progressMs} ms`;
+    return [
+      'Latency meter run',
+      ...run.facts.map((f) => `${f.key}: ${f.value}`),
+      firstSoundLine(),
+      ...(run.levelSoundMs == null ? [] : [`first sound by level: ${run.levelSoundMs} ms`]),
+      `first timeupdate>0: ${progress}`,
+      'marks (ms from press):',
+      ...markLines(),
+      ...phaseLines(),
+      ...requestLines(),
+      'levels (0-100 every 100 ms, - = no analyser):',
+      run.samples.map((x) => (x.length > 1 ? x[1] : '-')).join(' '),
+    ].join('\n');
   }
 
   return { press, mark, fact, arm, sample, timeupdate, setResources, stop, snapshot, toText, get running() { return !!run && run.doneAt == null; } };

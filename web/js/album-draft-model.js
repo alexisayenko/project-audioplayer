@@ -46,6 +46,11 @@ export function baseRow(t, i, extra = {}) {
   };
 }
 
+const firstList = (first, second) => {
+  if (Array.isArray(first)) return first;
+  return Array.isArray(second) ? second : [];
+};
+
 export function albumOf(preview, address, youtube) {
   const g = preview.guess || {};
   const a = preview.album || { title: g.album ?? preview.title, albumArtist: g.artist ?? preview.artist, year: g.year ?? preview.year, type: g.type ?? preview.type };
@@ -54,7 +59,7 @@ export function albumOf(preview, address, youtube) {
     albumArtist: String(a.albumArtist ?? ''),
     type: normalType(a.type),
     year: Number.isInteger(a.year) ? String(a.year) : '',
-    genres: (Array.isArray(a.genres) ? a.genres : Array.isArray(preview.genres) ? preview.genres : []).filter((x) => typeof x === 'string' && x.trim()),
+    genres: firstList(a.genres, preview.genres).filter((x) => typeof x === 'string' && x.trim()),
     labels: cleanLabels(a.labels),
     links: { ...extraLinks(preview.links), youtube: youtube || address },
     coverUrl: a.coverUrl || preview.thumbnail || null,
