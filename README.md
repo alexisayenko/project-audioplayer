@@ -1,27 +1,28 @@
 # Electrophone
 
-A personal audio player: an iOS app and a web UI over a private
+A personal audio player: an iOS app, an Android app and a web UI over a private
 FastAPI server. The repo also follows a standard folder layout, naming
 rules and docs subtree, described under Structure below.
 
 ## Overview
 
 Electrophone, a personal audio player: search YouTube (or paste a YouTube or SoundCloud link), download a song's audio via a
-private server (from the web UI or the iOS app), manage the catalog and stream audio in the web UI. The
+private server (from the web UI or the phone apps), manage the catalog and stream audio in the web UI. The
 iOS app adds offline listening via "download to device" and streams songs that are not on the phone
 (Library, Add, Playback, Settings). Look: the Electrophone design system ([`docs/brand/`](docs/brand/)).
-iOS: TestFlight internal testing only. Web: open signup (Google or Apple), per-user library and storage, quotas ([ADR-0012](docs/tech/decisions.md)).
+iOS: TestFlight internal testing only. Android: Google Play internal testing. Web: open signup (Google or Apple), per-user library and storage, quotas ([ADR-0012](docs/tech/decisions.md)).
 
-- [`ios/`](ios/) — SwiftUI app
+- [`android/`](android/) — Kotlin and Compose app (offline downloads, no streaming)
+- [`ios/`](ios/) — SwiftUI iPhone app, plus the macOS target
 - [`server/`](server/) — FastAPI + `yt-dlp` API; also serves the web UI
 - [`web/`](web/) — web UI (plain HTML/CSS/JS, no build step)
 - [`studio/`](studio/) — standalone static "Electrophone Studio" site (Analyze and Synthesize, live at https://studio.electrophone.cc; built from the `web/js` modules; the main app's Studio page is Modify only)
 
-Setup and release steps: [`docs/tech/architecture.md`](docs/tech/architecture.md). Live at https://electrophone.cc; deploy and rollback: [`docs/tech/deploy.md`](docs/tech/deploy.md) (`scripts/check.sh`, `scripts/deploy.sh`); what shipped: [`docs/CHANGELOG.md`](docs/CHANGELOG.md); requirements: [`docs/specs/`](docs/specs/README.md). Web pages: Library, Playback, Genres map, Song stats, Settings.
+Setup and release steps: [`docs/tech/architecture.md`](docs/tech/architecture.md). Live at https://electrophone.cc; deploy and rollback: [`docs/tech/deploy.md`](docs/tech/deploy.md) (`scripts/check.sh`, `scripts/deploy.sh`); what shipped: [`docs/CHANGELOG.md`](docs/CHANGELOG.md); requirements: [`docs/specs/`](docs/specs/README.md). Web pages: Library, Playback, Playlists, Genres map, Song stats, Studio, Help (Music theory, About, Features), Settings.
 
 ## Structure
 
-This repo today: `docs/`, `ios/`, `scripts/` (`check.sh`, `check-domain.sh`, `deploy.sh`, `build-studio.mjs`, `deploy-studio.sh`, `sync-design-system.py`, `clean-titles.py`, `gen-countries.py`), `server/`, `studio/`, `web/`, plus `AGENTS.md`, `CLAUDE.md`, `README.md`, `LICENSE`. There is no `archive/` or `.github/` yet; the tree below is the general convention.
+This repo today: `android/`, `docs/`, `ios/`, `scripts/` (`check.sh`, `check-domain.sh`, `deploy.sh`, `build-web.mjs`, `build-android-release.sh`, `build-studio.mjs`, `deploy-studio.sh`, `sync-design-system.py`, `clean-titles.py`, `gen-countries.py`), `server/`, `studio/`, `web/`, plus `AGENTS.md`, `CLAUDE.md`, `README.md`, `LICENSE`. There is no `archive/` yet (`.github/` holds the Android workflow); the tree below is the general convention.
 
 ### Top-level layout
 

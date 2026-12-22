@@ -6,6 +6,10 @@ What shipped, newest first. One line each; the web UI and server are live at htt
 
 - iOS (built in source, not compiled or run; task-0128, ADR-0052): songs that are not on the phone play by streaming from the server when signed in; a song with no audio is fetched on the server when tapped; "Use mobile data" covers streaming.
 
+## 2026-11-12 (Android, Google Play internal testing)
+
+- Android: releases 1.0 (versionCode 1, 2, 4, 5, 6) published to Play internal testing; Google sign-in works on a phone. Albums and Download album are in the source (AND-110 to AND-112, not run on a device).
+
 ## 2026-11-11 (built, not released)
 
 - Android (built in source, not run on a device; task-0127, ADR-0051 accepted): a native Kotlin app in `android/` with the iOS app's screens (Library with search, filters, sort and song details; Now playing with the queue; Add and Edit with token pills; Settings; the left drawer and the mini player), downloads to the phone through WorkManager, Media3 playback with a media session, Google sign-in through Credential Manager and the Electrophone look from the shared tokens (`DesignTokens.kt`) and icon set (`Icons.kt`), both generated. Debug and unsigned release builds and 411 JVM tests pass; the screens were checked from JVM screenshots in day and night themes. Not done: any run on a phone or emulator, the Android OAuth client, a signed APK.

@@ -5,6 +5,7 @@ Status: Accepted · 2026-10-12
 ```text
 browser (web UI)  --same origin, session cookie or X-API-Token-->  server (FastAPI + yt-dlp)  -->  YouTube
 iPhone (SwiftUI)  --http, Bearer ID token or X-API-Token-->  same server
+Android (Compose) --https, Bearer Google ID token-->  same server
   audio/<id>.m4a  <-- /files/<id> --  <music_root>/users/<uid>/<id>.m4a   (per user, ADR-0012)
   users/<uid>/{profile,library}.json + covers  <-- local clones of data-storage / data-storage-lfs (ADR-0005, ADR-0012)
   <music_root>/.plays/<uid>/play-history.csv   (listening history, outside git; copied daily into users/<uid>/, task-0056)
@@ -33,7 +34,8 @@ are unchanged by this documentation; web/macOS parity is not implemented.
 ## Why a server
 
 iOS cannot run `yt-dlp`. The server extracts the audio; the app only
-talks to it and plays local files. The web interface is built
+talks to it and plays local files; the iPhone
+also streams songs that are not on the phone (ADR-0052, not yet compiled), Android never streams. The web interface is built
 first and served by FastAPI itself (same origin, no CORS) at
 `electrophone.cc`.
 

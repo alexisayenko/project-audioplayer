@@ -9,7 +9,7 @@ Settings tabs (iOS search states: spinner, "No results", and inline errors for 4
 
 Scope: the web UI is for managing the library and listening online only (it saves catalog entries without audio; songs not on the server show the YouTube/SoundCloud logo as a link instead of play; only existing server audio plays),
 with no offline storage or audio cache. Offline listening ("download to
-device") is the iOS app: Add and Library work as below, plus downloads to
+device") is the phone apps (iOS, described here; Android, [`../specs/android.md`](../specs/android.md)). The iOS app's Add and Library work as below, plus downloads to
 the phone, a Library over the whole catalog with the audio state per row (on the iPhone, downloadable, or no audio yet; ADR-0010, IOS-030), and the Electrophone look
 ([style guide](../ui-ux/style-guide.md)). iOS differences are listed in
 [`../specs/ios.md`](../specs/ios.md); layouts below are the web's.
@@ -61,7 +61,7 @@ Web: a centred 560px dialog over Library (bottom-aligned sheet on phones): title
 3. User edits any field and assigns tags in the shared tag editor ("Get metadata" after Title and Artist fills empty Album and Year and suggests genres and a country, and offers a tappable "Wikipedia says: artist / title" hint under Artist when it differs (never auto-filled; a Remix & additional production field sits under Artist, IOS-063; Title, Artist and Remix fields hold pills with a pencil menu, an X, drag and drop and move, IOS-065, IOS-066); six service icons beside it (YouTube, SoundCloud, Wikipedia, MusicBrainz, Spotify, Discogs) are grey by default, pulse while the request runs, and turn brand-coloured and tappable (opening the found page) for each service that returned a match (MusicBrainz lights up when matched); only Spotify and Discogs stay grey; separate Genres and Countries fields hold the `genre:` and `country:` tags (Genres suggests up to 6 matching genres as chips while typing, IOS-067); suggested tags, existing tags grouped by prefix, `key:value` allowed; incomplete leftover text such as `mood:` is ignored).
    BPM is not entered on iOS: the form shows only the line "BPM is detected after saving" (web: optional field, detected after the download when left empty).
    Two optional inputs, Wikipedia (song) and Wikipedia (band), hold the links (shown as the article name, a bare name is accepted on the web); they are saved with the song and feed "Get metadata"; iOS shows them in the same form, side by side, with only the article name displayed (IOS-068). "Wikipedia says" is a hint, never auto-filled. There is no "Original track" field. The server normalises feat. credits to "feat." in the saved artist and title and keeps "Live" in the title.
-4. Save writes the catalog entry; on iOS the app then downloads the audio through the server (IOS-022), on the web no audio is fetched.
+4. Save writes the catalog entry; on iOS the app then downloads the audio through the server (IOS-022), on the web the server fetches audio only when "Auto-download songs" is on (otherwise later, with "Download to server").
 5. Shows progress while downloading and a clear error on failure
    (bad URL, unavailable video, server unreachable, already in library).
    The Add sheet flags a link already in the library as soon as it is pasted, before Fetch (no network), with a Play action.

@@ -52,8 +52,9 @@ The screens render on the JVM (Robolectric + Roborazzi) with in-memory fakes, no
 
 ## Release
 
-`scripts/build-android-release.sh` builds the signed APK; its header says where the keystore and passwords live.
-Install by sideload ("Install unknown apps"). There is no Play Store listing.
+`scripts/build-android-release.sh [versionCode]` builds the signed bundle (for Play) and APK; its header says where the
+keystore and passwords live. Releases go to Google Play internal testing (1.0, versionCode 1, 2, 4, 5, 6 published
+2026-11-12); there is no public listing. The APK can also be sideloaded.
 
 ## Layout
 

@@ -86,10 +86,11 @@ at `electrophone.cc`.
 
 The Android phone app: a native Kotlin and Compose app that downloads audio to
 the phone through the iOS client-paced flow, plays it with Media3 behind the
-lock screen, signs in with Google and ships as a sideloaded APK. Status:
-accepted (ADR-0051, task-0127, 2026-11-11); built in source 2026-11-11, not run on a device.
+lock screen, signs in with Google and ships through Google Play internal testing. Status:
+accepted (ADR-0051, task-0127, 2026-11-11); built in source 2026-11-11; on Play internal testing since 2026-11-12, sign-in
+works on a phone, the rest of the device checklist is open.
 
-- Lives in: `android/` (built in source 2026-11-11, not run on a device), `scripts/sync-design-system.py`
+- Lives in: `android/`, `scripts/sync-design-system.py`
   (the Android token output), `scripts/check.sh` (the Android step),
   `.github/workflows/` (the ubuntu job), `docs/specs/android.md`
 - Source spec: [`specs/android.md`](specs/android.md), ADR-0051 in
