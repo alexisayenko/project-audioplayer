@@ -148,7 +148,7 @@ Code: `ios/Sources/PlayRecorder.swift`, `PlayQueue.swift`, hooks in `PlayerServi
 
 ## Distribution
 
-- IOS-060 MUST: the build number (`CURRENT_PROJECT_VERSION` in `ios/project.yml`) is date-based and strictly higher than any build already uploaded to App Store Connect (ADR-0008). Status: implemented
+- IOS-060 MUST: the build number is derived from git at build time, never typed (ADR-0008): `CFBundleVersion` is the HEAD committer time in UTC as `yyyyMMddHHmm` (so strictly higher for a later commit; `BUILD_NUMBER` overrides it) and `GitCommit` the short hash, `+` when tracked files are dirty; without git the `ios/project.yml` value stays. Settings shows them as "Electrophone 1.0 (202612231900 · abc1234)". Status: implemented
 
 ## Adding songs without an account
 

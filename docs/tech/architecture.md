@@ -221,13 +221,17 @@ xcodegen && open AudioPlayer.xcodeproj
 ADR-0008. App Store Connect record "Gramophone Offline" (now Electrophone) (bundle
 `com.alexisayenko.audioplayer`, SKU `gramophone-ios`), internal group "Alex".
 
-1. Raise `CURRENT_PROJECT_VERSION` in `ios/project.yml` above every build
-   already uploaded (date-based; last uploaded 20261038, 2026-10-28, matches `ios/project.yml`), then `xcodegen`.
+1. Commit and pull first: the build number is the HEAD commit time
+   (`scripts/ios-build-number.sh`, nothing to bump) and the footer must show the
+   hash without `+`. Run `xcodegen`.
 2. `xcodebuild archive` the `AudioPlayer` scheme (Release, generic iOS device).
+   To upload a commit a second time add `BUILD_NUMBER=<higher number>`.
 3. `xcodebuild -exportArchive` with export options `method=app-store-connect`,
-   `destination=upload`; it signs and uploads with the account signed in to
+   `destination=upload`, `manageAppVersionAndBuildNumber=false` (so Xcode keeps
+   the number); it signs and uploads with the account signed in to
    Xcode (Settings > Accounts), cloud-managed signing, no API key.
 4. Wait for processing in App Store Connect, add the build to the group.
+5. Add the build to [Uploaded builds](../release/README.md#uploaded-builds).
 
 Builds expire after 90 days; re-upload.
 

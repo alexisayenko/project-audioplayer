@@ -258,9 +258,9 @@ Native SwiftUI via XcodeGen, no CI workflows for iOS yet; only the local path is
 used (ADR-0008, steps in [`architecture.md`](architecture.md#testflight)).
 `xcodebuild archive`, then `xcodebuild -exportArchive` with
 `destination=upload` in the export options, signed by Xcode's signed-in
-account; no `altool`, no ASC API key. Build number: date-based
-`CURRENT_PROJECT_VERSION` in `ios/project.yml`, strictly higher than the
-last upload (20261038 on 2026-10-28). `ios/Config/Secrets.xcconfig`
+account; no `altool`, no ASC API key. Build number: the HEAD commit time,
+stamped by `scripts/ios-build-number.sh` (ADR-0008); nothing to bump.
+`ios/Config/Secrets.xcconfig`
 (Google client IDs, git-ignored) must exist before `xcodegen`.
 
 iOS unit tests (not part of `scripts/check.sh`, which runs no Swift; run them before an archive and after any change to `ios/Sources`):

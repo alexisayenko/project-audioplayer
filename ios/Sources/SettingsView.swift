@@ -61,7 +61,9 @@ struct SettingsView: View {
         let info = Bundle.main
         let v = info.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         let b = info.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
-        var line = "Electrophone \(v) (\(b))"
+        let commit = info.object(forInfoDictionaryKey: "GitCommit") as? String
+        let build = [b, commit].compactMap { $0 }.joined(separator: " \u{00B7} ")
+        var line = "Electrophone \(v) (\(build))"
         if info.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt" {
             line += " \u{00B7} TestFlight"
         } else {

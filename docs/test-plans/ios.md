@@ -4,7 +4,7 @@ Manual acceptance cases for the Electrophone iPhone app (`ios/`, scheme `AudioPl
 
 ## How to use
 
-1. Install the build: TestFlight (internal group "Alex", build number date-based, shown in Settings as "<version> · TestFlight"), or the simulator for cases whose Device-only column says no (`xcodebuild -scheme AudioPlayer`, see [architecture](../tech/architecture.md)). Debug builds show "· Debug".
+1. Install the build: TestFlight (internal group "Alex", build number is the commit time, shown in Settings as "<version> · TestFlight"), or the simulator for cases whose Device-only column says no (`xcodebuild -scheme AudioPlayer`, see [architecture](../tech/architecture.md)). Debug builds show "· Debug".
 2. Start from the fixtures below, then work through a section top to bottom. Record each case as pass, fail or blocked in a copy of the table (or in the task file) with the build number and device.
 3. Auto? names the unit test that already covers the pure logic of a case (`AudioPlayerTests`, run `xcodebuild test -scheme AudioPlayer`); a unit test never replaces the manual check of the screen, it only means the logic cannot regress silently. "Manual" means no automated cover.
 4. Device-only = yes: needs a real iPhone (lock screen, cellular, Bluetooth, haptics, microphone, interruptions, Sign in with Apple, real Files app). No: runs in the simulator (airplane mode is Features > Network Link Conditioner or Mac Wi-Fi off; for a dead server use the `-serverURL http://127.0.0.1:1` launch argument).
@@ -367,7 +367,7 @@ Intended behaviour, stated precisely (from `StreamingPlayback.swift`, `Playabili
 | TP-IOS-256 | IOS-010 | Storage card | "<size> · Downloaded audio", song count, a bar of songs plus free space, "<size> free on this iPhone" (warning colours under 1 GB), "Remove all downloads" as a quiet red text row, one caption "AAC audio · quality depends on the source" with the full sentence as its VoiceOver hint | Manual | no | |
 | TP-IOS-257 | IOS-010a | Tap Open in Files | Files opens at the app's Documents folder; when it cannot, "Open Files > On My iPhone > Electrophone" appears under the row; row shown signed in or out | Manual | yes | |
 | TP-IOS-258 | IOS-010 | Version line | Reads the bundle version; "· TestFlight" on TestFlight builds, "· Debug" in debug | Manual | no | |
-| TP-IOS-259 | IOS-060 | Compare the build number with the last uploaded build | Strictly higher, date-based | Manual | no | |
+| TP-IOS-259 | IOS-060 | Compare the Settings build number and hash with `git log` for the built commit | Commit time in UTC (yyyyMMddHHmm) and its short hash without "+"; higher than the last uploaded build | Manual | no | |
 | TP-IOS-260 | IOS-125 | Tap Sign out | Confirmation dialog before signing out | Manual | no | HIG |
 | TP-IOS-261 | spec gap | Look for a Delete account control | Not in the app and not in the spec; record the result (Apple requires in-app account deletion for apps that create accounts when submitting to the App Store, which is not planned: TestFlight only) | Manual | no | |
 | TP-IOS-262 | IOS-122 | Settings at AX5 | Rows stack the label over the value; Apple sign-in button grows | Manual | no | HIG |

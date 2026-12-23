@@ -36,7 +36,9 @@ struct SettingsPage: View {
         let info = Bundle.main
         let v = info.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         let b = info.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
-        return "Electrophone \(v) (\(b))"
+        let commit = info.object(forInfoDictionaryKey: "GitCommit") as? String
+        let build = [b, commit].compactMap { $0 }.joined(separator: " \u{00B7} ")
+        return "Electrophone \(v) (\(build))"
     }
 
     private func row<Trailing: View>(_ label: String, hint: String? = nil, @ViewBuilder trailing: () -> Trailing) -> some View {

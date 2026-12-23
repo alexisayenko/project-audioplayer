@@ -336,10 +336,15 @@ Status: Accepted, in use · 2026-10-12
   `com.alexisayenko.audioplayer`, SKU `gramophone-ios`, iPhone only, one
   internal TestFlight group ("Alex"). Internal testers need no Beta App
   Review. No public release; the app may break YouTube's ToS.
-- Build numbers are date-based (`CURRENT_PROJECT_VERSION` = `YYYYMMDD`,
-  uploaded so far: 20261012, 20261013, 20261021, 20261022, 20261023, 20261024, 20261025, 20261026, 20261027, 20261028 to 20261038). App Store Connect rejects a repeated
-  or lower number, so the next upload needs a strictly higher one: the
-  next day's date, or the last number plus one for a second build in a day.
+- Build numbers come from git and are never typed (2026-12-23):
+  `scripts/ios-build-number.sh`, a post-build phase of both app targets, sets
+  `CFBundleVersion` to the HEAD committer time in UTC (`yyyyMMddHHmm`) and
+  `GitCommit` to the short hash, `+` when tracked files differ from HEAD.
+  12 digits fit Apple's limit (up to three dot-separated integers, 18
+  characters) and exceed every earlier `YYYYMMDD` upload. The same commit gives
+  the same number; App Store Connect rejects a repeat, so a second upload of
+  one commit passes `BUILD_NUMBER=<higher number>` to `xcodebuild archive`.
+  Uploads are recorded in [`../release/README.md`](../release/README.md#uploaded-builds).
 - Upload: `xcodebuild archive`, then `xcodebuild -exportArchive` with
   `destination=upload` in the export options, using the account signed in to
   Xcode (cloud-managed signing, team in `project.yml`). No ASC API key, no
