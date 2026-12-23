@@ -146,6 +146,8 @@ and rules):
   the site from play.isayenko.net to electrophone.cc (the old host is removed, ADR-0019)
 - [`specs/README.md`](specs/README.md) — testable requirements per area
   (API, data model, tags, library, playback, web, genres, stats, visualizer, share link, glossary, iOS, non-functional)
+- [`test-plans/ios.md`](test-plans/ios.md) — manual acceptance test
+  plan for the iOS app (cases traced to specs and unit tests)
 - [`CHANGELOG.md`](CHANGELOG.md) — what shipped, newest first
 - [`tech/ci-cd.md`](tech/ci-cd.md) — CI/CD playbook (manual
   workflows, test layers, deploy and release paths)
@@ -215,6 +217,8 @@ docs/
 │   ├── README.md
 │   ├── C1.md C2.md                     # concern roll-ups
 │   └── task-XXXX.md                    # numbered tasks
+├── test-plans/                         # manual acceptance test plans
+│   └── ios.md                          # iOS app, TP-IOS-NNN cases
 ├── tech/                               # entry: tech/README.md
 │   ├── architecture.md                 # system design
 │   ├── decisions.md                    # tech ADRs
@@ -255,6 +259,7 @@ Obsolete docs go to `archive/docs/` at repo root, not inside
 | Cross-folder feature specs (one file per verb) | [`product/features/`](product/features/) | Implementing or scoping a specific user-facing capability |
 | Per-release checklist, store metadata, legal drafts | [`release/`](release/) | Preparing or submitting a release |
 | Tasks (numbered, frontmatter-tagged) | [`tasks/`](tasks/) | Creating or closing a task; orienting at session start |
+| Manual acceptance test plans (iOS) | [`test-plans/`](test-plans/) | Releasing a TestFlight build; checking a feature on a device |
 | Stack, ADRs, architecture | [`tech/`](tech/) | Anything implementation: framework, hosting, data, payments |
 | CI/CD, test layers, deploy and release paths | [`tech/ci-cd.md`](tech/ci-cd.md) | Setting up or changing a workflow, secret, or release path |
 | Screens (where the user is) | [`ui-ux/screens/`](ui-ux/screens/) | Building or changing a screen |
@@ -292,7 +297,10 @@ first real entry:
 
 - `release-notes/` (with `preview/` and `production/`
   sub-folders) — when shipping a release-notes pipeline.
-- `test-plans/` — when acceptance tests need a docs home
+- more `test-plans/` files — `test-plans/ios.md` exists (manual
+  acceptance cases, IDs `TP-IOS-NNN`, kept out of `specs/` so the
+  rule-ID check in `scripts/check.sh` ignores them); add `web.md`,
+  `android.md` and others when those acceptance tests need a home
   (separate from each feature spec's `Acceptance` section).
 - `workflows.md` — cross-feature flows that don't fit any one
   feature spec.
