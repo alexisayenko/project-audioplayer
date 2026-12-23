@@ -169,6 +169,54 @@
         "text": "Faster cold start, rebuilt Library rows and song card, word-by-word search",
         "task": null
       }
+    ],
+    "3b9aada": [
+      {
+        "text": "Tighter library, album, playback and song details layouts on iPhone, with readable album track titles",
+        "task": "task-0125"
+      }
+    ],
+    "3c99b8a": [
+      {
+        "text": "Clearer loading and confirmations on iPhone, and larger-text and Reduce Motion fixes",
+        "task": null
+      }
+    ],
+    "8af0b3e": [
+      {
+        "text": "Back swipe, full large-text sizes and Increase Contrast on iPhone",
+        "task": null
+      }
+    ],
+    "2f502b3": [
+      {
+        "text": "The iPhone app no longer stutters while songs download or play",
+        "task": null
+      }
+    ],
+    "4642155": [
+      {
+        "text": "Plays on iPhone count in listening statistics, also offline",
+        "task": "task-0056"
+      }
+    ],
+    "270661a": [
+      {
+        "text": "New Library screen design on iPhone",
+        "task": null
+      }
+    ],
+    "7f5096d": [
+      {
+        "text": "The Add sheet on iPhone is cleared every time it closes",
+        "task": null
+      }
+    ],
+    "6e9194f": [
+      {
+        "text": "Settings on iPhone checks that the server token works",
+        "task": null
+      }
     ]
   }
 }

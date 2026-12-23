@@ -1,0 +1,163 @@
+{
+ "releases": [
+  {
+   "build": null,
+   "date": null,
+   "notes": [
+    "Add What's New to Settings",
+    "Stream songs that are not on the phone"
+   ]
+  },
+  {
+   "build": "20261038",
+   "date": "2026-10-28",
+   "notes": [
+    "Tighter library, album, playback and song details layouts on iPhone, with readable album track titles"
+   ]
+  },
+  {
+   "build": "20261037",
+   "date": "2026-10-28",
+   "notes": [
+    "Clearer loading and confirmations on iPhone, and larger-text and Reduce Motion fixes"
+   ]
+  },
+  {
+   "build": "20261036",
+   "date": "2026-10-27",
+   "notes": [
+    "Back swipe, full large-text sizes and Increase Contrast on iPhone",
+    "Offline note with Retry on album and playlist pages, Retry on failed rows",
+    "Show a play glyph on song covers and let search and filters scroll away",
+    "The iPhone app no longer stutters while songs download or play"
+   ]
+  },
+  {
+   "build": "20261035",
+   "date": "2026-10-27",
+   "notes": [
+    "Add to playlist in Song Details and the Now playing menu",
+    "Dark drawer wordmark and a ground-coloured launch screen",
+    "Keep offline songs playable when the catalog cache cannot be read",
+    "Add real Playlists, an Albums view and Download album on a shared song list",
+    "Resume the playback position, favour less-played songs in shuffle, download in the background"
+   ]
+  },
+  {
+   "build": "20261034",
+   "date": "2026-10-25",
+   "notes": [
+    "Add a metronome to the Tools screen",
+    "Add a Tools screen with a microphone Live BPM meter"
+   ]
+  },
+  {
+   "build": "20261032",
+   "date": "2026-10-24",
+   "notes": [
+    "Refine playback and refresh statistics"
+   ]
+  },
+  {
+   "build": "20261031",
+   "date": "2026-10-23",
+   "notes": [
+    "Plays on iPhone count in listening statistics, also offline"
+   ]
+  },
+  {
+   "build": "20261029",
+   "date": "2026-10-22",
+   "notes": [
+    "Refine library playback and branding"
+   ]
+  },
+  {
+   "build": "20261028",
+   "date": "2026-10-22",
+   "notes": [
+    "New Library screen design on iPhone"
+   ]
+  },
+  {
+   "build": "20261027",
+   "date": "2026-10-21",
+   "notes": [
+    "Refine the drawer and Settings, select menu items on touch-down"
+   ]
+  },
+  {
+   "build": "20261026",
+   "date": "2026-10-21",
+   "notes": [
+    "Add signed-out downloads, Files access and readable file names",
+    "Add guest mode, Playlists and Statistics, and smoother scrolling",
+    "Move the main menu into a left drawer",
+    "Offline covers, bulk download, queue actions and share link",
+    "Keep the structured song credits through edit and sync",
+    "Hide the source label in Library rows",
+    "Polish accessibility, lock-screen artwork and library row actions"
+   ]
+  },
+  {
+   "build": "20261025",
+   "date": "2026-10-14",
+   "notes": [
+    "Default server is electrophone.cc, old stored URL is migrated"
+   ]
+  },
+  {
+   "build": "20261021",
+   "date": "2026-10-13",
+   "notes": [
+    "Lay out the shared song form like the web Add dialog",
+    "Show BPM as a read-only label",
+    "Show the Wikipedia article name in the song edit screen"
+   ]
+  },
+  {
+   "build": "20261020",
+   "date": "2026-10-13",
+   "notes": [
+    "Genre hints while typing in the Genres field",
+    "Drag token pills between Title, Artist and Remix",
+    "Show Title, Artist and Remix as token pills",
+    "Add a clear button to the form fields and move Remix under Artist",
+    "Prefill Remix & additional production from the cut title",
+    "Add Original track and Remix & additional production fields with a tap-to-apply hint",
+    "Check the library as soon as a link is pasted",
+    "Wikipedia hint, Genres and Countries separators and fields in the edit screen",
+    "The Add sheet on iPhone is cleared every time it closes",
+    "Hide the Wikipedia link fields in the Add form",
+    "Show service icons next to Get metadata",
+    "Drop the Fill from Wikipedia button and clarify Get metadata results",
+    "Add Get metadata, Genres and Countries fields, drop languages",
+    "Open the Add form after Fetch, rework the search bar, show a not-allowed state",
+    "Remove the Private server and token row from Settings",
+    "List the whole catalog with audio states and download on demand",
+    "Align Settings and the Add sheet with the latest screens",
+    "Apply the latest screens and accept SoundCloud links",
+    "Three tabs, Add as a sheet and cover-first Playback",
+    "Move the app to the Electrophone design system"
+   ]
+  },
+  {
+   "build": "20261013",
+   "date": "2026-10-12",
+   "notes": [
+    "Add Sign in with Apple and Google",
+    "Match the web screen flow with Add, Playback and song edit",
+    "Restyle the app after the Vega 108 turntable",
+    "Add app icon and make the app iPhone-only"
+   ]
+  },
+  {
+   "build": "20261012",
+   "date": "2026-10-12",
+   "notes": [
+    "Settings on iPhone checks that the server token works",
+    "Build library, search, settings and now-playing screens"
+   ]
+  }
+ ]
+}

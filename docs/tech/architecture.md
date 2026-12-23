@@ -223,7 +223,8 @@ ADR-0008. App Store Connect record "Gramophone Offline" (now Electrophone) (bund
 
 1. Commit and pull first: the build number is the HEAD commit time
    (`scripts/ios-build-number.sh`, nothing to bump) and the footer must show the
-   hash without `+`. Run `xcodegen`.
+   hash without `+`. Refresh What's New
+   ([steps](../release/README.md#whats-new-entries)), then run `xcodegen`.
 2. `xcodebuild archive` the `AudioPlayer` scheme (Release, generic iOS device).
    To upload a commit a second time add `BUILD_NUMBER=<higher number>`.
 3. `xcodebuild -exportArchive` with export options `method=app-store-connect`,
@@ -231,7 +232,7 @@ ADR-0008. App Store Connect record "Gramophone Offline" (now Electrophone) (bund
    the number); it signs and uploads with the account signed in to
    Xcode (Settings > Accounts), cloud-managed signing, no API key.
 4. Wait for processing in App Store Connect, add the build to the group.
-5. Add the build to [Uploaded builds](../release/README.md#uploaded-builds).
+5. Record the build in `docs/ios-builds.json` ([Uploaded builds](../release/README.md#uploaded-builds)).
 
 Builds expire after 90 days; re-upload.
 

@@ -5,6 +5,7 @@ What shipped, newest first. One line each; the web UI and server are live at htt
 ## 2026-12-23 (built, not released)
 
 - iOS and Mac: the build number is the git commit time (`yyyyMMddHHmm`) and Settings also shows the commit hash; no manual bump (IOS-060, ADR-0008).
+- iOS (not seen on a screen): Settings > What's New lists releases with their build and date, from the same source as the web Features page (IOS-145). `docs/releases-map.json` gained iPhone entries, which the web Features page also shows after a deploy.
 
 ## 2026-12-22 (built, not released)
 

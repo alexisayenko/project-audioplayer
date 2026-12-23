@@ -368,6 +368,7 @@ Intended behaviour, stated precisely (from `StreamingPlayback.swift`, `Playabili
 | TP-IOS-257 | IOS-010a | Tap Open in Files | Files opens at the app's Documents folder; when it cannot, "Open Files > On My iPhone > Electrophone" appears under the row; row shown signed in or out | Manual | yes | |
 | TP-IOS-258 | IOS-010 | Version line | Reads the bundle version; "· TestFlight" on TestFlight builds, "· Debug" in debug | Manual | no | |
 | TP-IOS-259 | IOS-060 | Compare the Settings build number and hash with `git log` for the built commit | Commit time in UTC (yyyyMMddHHmm) and its short hash without "+"; higher than the last uploaded build | Manual | no | |
+| TP-IOS-293 | IOS-145 | Settings > What's New, offline too | Sheet lists releases newest first with build and date; unreleased work is marked; Done closes it | `WhatsNewTests` (data and titles) | no | |
 | TP-IOS-260 | IOS-125 | Tap Sign out | Confirmation dialog before signing out | Manual | no | HIG |
 | TP-IOS-261 | spec gap | Look for a Delete account control | Not in the app and not in the spec; record the result (Apple requires in-app account deletion for apps that create accounts when submitting to the App Store, which is not planned: TestFlight only) | Manual | no | |
 | TP-IOS-262 | IOS-122 | Settings at AX5 | Rows stack the label over the value; Apple sign-in button grows | Manual | no | HIG |

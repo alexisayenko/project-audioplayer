@@ -17,6 +17,7 @@ struct SettingsView: View {
     @State private var confirmSignOut = false
     @State private var filesTick = 0
     @State private var filesNotice: String?
+    @State private var showWhatsNew = false
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -25,6 +26,8 @@ struct SettingsView: View {
                 accountCard
                 downloadsCard
                 storageCard
+                linkRow("What's New", enabled: true) { showWhatsNew = true }
+                    .padding(.horizontal, DS.Space.space4).dsSlab().padding(.top, DS.Space.space2)
                 Text(versionLine).font(DS.Dynamic.micro).foregroundStyle(DS.Color.inkMuted).frame(maxWidth: .infinity)
                     .padding(.top, DS.Space.space4)
             }
@@ -35,6 +38,7 @@ struct SettingsView: View {
                 .background(DS.Color.ground)
         }
         .scrollDismissesKeyboard(.interactively)
+        .sheet(isPresented: $showWhatsNew) { WhatsNewSheet(onTestFlight: onTestFlight) }
         .sensoryFeedback(.success, trigger: removedTick)
         .sensoryFeedback(.selection, trigger: filesTick)
         .dsGround()
@@ -57,6 +61,8 @@ struct SettingsView: View {
         }
     }
 
+    private var onTestFlight: Bool { Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt" }
+
     private var versionLine: String {
         let info = Bundle.main
         let v = info.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -64,7 +70,7 @@ struct SettingsView: View {
         let commit = info.object(forInfoDictionaryKey: "GitCommit") as? String
         let build = [b, commit].compactMap { $0 }.joined(separator: " \u{00B7} ")
         var line = "Electrophone \(v) (\(build))"
-        if info.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt" {
+        if onTestFlight {
             line += " \u{00B7} TestFlight"
         } else {
             #if DEBUG
