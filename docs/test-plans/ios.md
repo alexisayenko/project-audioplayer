@@ -4,7 +4,7 @@ Manual acceptance cases for the Electrophone iPhone app (`ios/`, scheme `AudioPl
 
 ## How to use
 
-1. Install the build: TestFlight (internal group "Alex", build number is the commit time, shown in Settings as "<version> · TestFlight"), or the simulator for cases whose Device-only column says no (`xcodebuild -scheme AudioPlayer`, see [architecture](../tech/architecture.md)). Debug builds show "· Debug".
+1. Install the build: TestFlight (internal group "Alex", build number is the commit time, shown in Settings as "Electrophone <version> (<build> · <hash>) · TestFlight"), or the simulator for cases whose Device-only column says no (`xcodebuild -scheme AudioPlayer`, see [architecture](../tech/architecture.md)). Debug builds show "· Debug".
 2. Start from the fixtures below, then work through a section top to bottom. Record each case as pass, fail or blocked in a copy of the table (or in the task file) with the build number and device.
 3. Auto? names the unit test that already covers the pure logic of a case (`AudioPlayerTests`, run `xcodebuild test -scheme AudioPlayer`); a unit test never replaces the manual check of the screen, it only means the logic cannot regress silently. "Manual" means no automated cover.
 4. Device-only = yes: needs a real iPhone (lock screen, cellular, Bluetooth, haptics, microphone, interruptions, Sign in with Apple, real Files app). No: runs in the simulator (airplane mode is Features > Network Link Conditioner or Mac Wi-Fi off; for a dead server use the `-serverURL http://127.0.0.1:1` launch argument).
@@ -362,13 +362,16 @@ Intended behaviour, stated precisely (from `StreamingPlayback.swift`, `Playabili
 
 | ID | Spec rule | Steps | Expected | Auto? | Device-only | Recent |
 | --- | --- | --- | --- | --- | --- | --- |
-| TP-IOS-254 | IOS-010 | Open Settings signed in | Cards in order Account, Downloads, Storage, then the version line in small muted type | Manual | no | |
+| TP-IOS-254 | IOS-010, IOS-145 | Open Settings signed in | Cards in order Account, Downloads, Storage, then the What's New row, then the version line in small muted type | Manual | no | |
 | TP-IOS-255 | IOS-010 | Downloads card | Read-only "Audio format" row "AAC · best available" without chevron; "Download new songs automatically" default on; "Use mobile data" default off | Manual | no | STR |
 | TP-IOS-256 | IOS-010 | Storage card | "<size> · Downloaded audio", song count, a bar of songs plus free space, "<size> free on this iPhone" (warning colours under 1 GB), "Remove all downloads" as a quiet red text row, one caption "AAC audio · quality depends on the source" with the full sentence as its VoiceOver hint | Manual | no | |
 | TP-IOS-257 | IOS-010a | Tap Open in Files | Files opens at the app's Documents folder; when it cannot, "Open Files > On My iPhone > Electrophone" appears under the row; row shown signed in or out | Manual | yes | |
-| TP-IOS-258 | IOS-010 | Version line | Reads the bundle version; "· TestFlight" on TestFlight builds, "· Debug" in debug | Manual | no | |
+| TP-IOS-258 | IOS-010, IOS-060 | Version line | Reads "Electrophone <version> (<build> · <hash>)"; "· TestFlight" on TestFlight builds, "· Debug" in debug | Manual | no | |
 | TP-IOS-259 | IOS-060 | Compare the Settings build number and hash with `git log` for the built commit | Commit time in UTC (yyyyMMddHHmm) and its short hash without "+"; higher than the last uploaded build | Manual | no | |
-| TP-IOS-293 | IOS-145 | Settings > What's New, offline too | Sheet lists releases newest first with build and date; unreleased work is marked; Done closes it | `WhatsNewTests` (data and titles) | no | |
+| TP-IOS-293 | IOS-145 | Offline, Settings > What's New; scroll; tap Done; reopen and swipe down | Sheet lists releases newest first, recorded ones headed "<build> · <date>", each with short notes; both ways close it | `WhatsNewTests.testBundledListDecodesNewestBuildFirst` | no | |
+| TP-IOS-294 | IOS-145 | Simulator or Debug build with work after the last recorded upload: open What's New | The first release is headed "Coming · not in a released build" | `WhatsNewTests.testTitles` | no | |
+| TP-IOS-295 | IOS-145, IOS-060 | TestFlight build with work after the last recorded upload: open What's New | The first release is headed "<build> · This build", with the same build number as the version line | `WhatsNewTests.testTitles` | yes | |
+| TP-IOS-296 | IOS-060 | Change a tracked file without committing, build, read the version line; commit and rebuild | The hash ends in "+"; after the commit it is the new hash without "+" and the build number is higher | Manual | no | |
 | TP-IOS-260 | IOS-125 | Tap Sign out | Confirmation dialog before signing out | Manual | no | HIG |
 | TP-IOS-261 | spec gap | Look for a Delete account control | Not in the app and not in the spec; record the result (Apple requires in-app account deletion for apps that create accounts when submitting to the App Store, which is not planned: TestFlight only) | Manual | no | |
 | TP-IOS-262 | IOS-122 | Settings at AX5 | Rows stack the label over the value; Apple sign-in button grows | Manual | no | HIG |
