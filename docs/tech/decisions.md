@@ -1151,7 +1151,7 @@ Status: accepted (owner, 2026-11-11: "accept everything", questions NA to NH ans
 
 ## ADR-0052 The iPhone app streams songs that are not on the phone
 
-Status: accepted (owner, 2026-12-22: "implement streaming possibility for ios mobile apps as well - so I will be able to listen without need to download to mobile"). Built in source, not compiled or run.
+Status: accepted (owner, 2026-12-22: "implement streaming possibility for ios mobile apps as well - so I will be able to listen without need to download to mobile"). Built in source, in TestFlight build 202612231716, not tested on a device.
 
 - Context: the web and the Mac (ADR-0029) play audio from the server; the iPhone played only downloaded files (IOS-016c).
 - Decision: a signed-in iPhone streams songs that are not on the phone, through the Mac's path (shared `PlayerService` hooks and `ServerStream`, `GET /files/{id}`). Downloading stays the primary way: a phone file always wins, streaming stores nothing, and offline playback is unchanged (IOS-014).

@@ -81,7 +81,7 @@ different filtering model.
 
 ## Streaming (ADR-0052, [task-0128](../tasks/task-0128.md))
 
-All built in source, not compiled or run on a Mac or device.
+All built in source, in TestFlight build 202612231716, not tested on a device.
 
 - IOS-140 MUST: signed in, a song whose audio is on the server but not on the phone plays wherever a downloaded song plays: Library and album or playlist rows, Play, Shuffle, Queue, Play next, repeat, tag picks, Song Details, resume after relaunch, lock-screen controls and the play log (IOS-087). The item is built by `ServerStream` (shared with the Mac): `GET /files/{id}` with the Bearer or legacy token header; Range answers, capped or not (API-318), are AVPlayer's to continue. A song on the phone never goes through it. Such a row has the play glyph and queue mark of a phone song and keeps its Download pill; Song Details shows Play and lists "Download to iPhone" among the actions.
 - IOS-141 MUST: tapping a song with no audio anywhere asks the server to fetch it (`POST /songs/{id}/audio`, then the status poll; the row and details show "Fetching NN%" or "Waiting…"), then streams it, unless the person has started another song meanwhile. Errors, the hourly limit included, show as the usual notice. Play all, Shuffle, Queue and next/previous never start a fetch.

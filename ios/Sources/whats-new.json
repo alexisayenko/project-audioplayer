@@ -1,8 +1,8 @@
 {
  "releases": [
   {
-   "build": null,
-   "date": null,
+   "build": "202612231716",
+   "date": "2026-12-23",
    "notes": [
     "Add What's New to Settings",
     "Stream songs that are not on the phone"
