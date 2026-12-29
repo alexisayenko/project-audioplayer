@@ -299,6 +299,14 @@ Status: Accepted, implemented in `server/` and `ios/`; not yet tested live on a 
   unchanged, but a stolen cookie is now valid for its remaining life (up to
   30 days) and cannot be revoked short of rotating the secret; accepted for
   this single-owner app. iOS and Mac token handling is untouched.
+- Amendment 2026-12-30, iOS and Mac session ([task-0129](../tasks/task-0129.md), IOS-018): the apps sent the
+  ID token on every request, and Apple's cannot be refreshed, so an Apple user had
+  to sign in again about once a day. They now exchange it at `POST /auth/session`
+  for the same sliding cookie as the web, keep it in the Keychain and set the
+  `Cookie` and CSRF headers themselves (URLSession cookie handling off), which
+  also covers background downloads and `AVURLAsset`. No server change.
+  Rejected: a server-side Apple code exchange for a refresh token (new server
+  secret and endpoint). Android still sends the Google ID token.
 
 ## ADR-0007 iOS app: Vega 108 look, web-matching screen flow
 

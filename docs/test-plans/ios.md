@@ -35,10 +35,11 @@ Manual acceptance cases for the Electrophone iPhone app (`ios/`, scheme `AudioPl
 | ID | Spec rule | Steps | Expected | Auto? | Device-only | Recent |
 | --- | --- | --- | --- | --- | --- | --- |
 | TP-IOS-001 | IOS-012 | Settings > Account > Sign in with Google (Owner) | Email and provider shown with Sign out; Library fills from the catalog; dot goes green only after the first authenticated request, grey before | Manual | no | |
-| TP-IOS-002 | IOS-012 | Sign in with Apple (Owner) | Token checked with `GET /tags`; session kept; Library fills | Manual | yes | |
-| TP-IOS-003 | IOS-012 | Make the server reject the Apple token (mock server, 401 on `/tags`) | App signs out again; Settings shows "Sign in failed: the server did not accept the Apple token"; offline or other errors keep the session | Manual | no | |
-| TP-IOS-004 | IOS-013 | Apple session older than its token life, open Settings | "Expired, sign in again"; phone songs still play; non-phone songs refuse with "Sign-in expired. Sign in again in Settings" | `StreamingTests.testGate` | yes | STR |
+| TP-IOS-002 | IOS-012 | Sign in with Apple (Owner) | Token exchanged at `POST /auth/session`; session kept; Library fills | Manual | yes | |
+| TP-IOS-003 | IOS-012 | Make the server reject the Apple token (mock server, 401 on `/auth/session`) | App signs out again; Settings shows "Sign in failed: the server did not accept the Apple token"; offline or other errors keep the session | Manual | no | |
+| TP-IOS-004 | IOS-013 | Apple sign-in older than its token life with no live server session, open Settings | "Expired, sign in again"; phone songs still play; non-phone songs refuse with "Sign-in expired. Sign in again in Settings" | `StreamingTests.testGate` | yes | STR |
 | TP-IOS-005 | IOS-012 | Google session, leave the app 2 hours, reopen, pull to refresh | Silent refresh via the Keychain refresh token; no sign-in prompt | Manual | yes | |
+| TP-IOS-297 | IOS-018 | Sign in with Apple, wait more than a day, reopen; download a song with the app in the background, stream another | No sign-in prompt; catalog, download, covers and stream work | `ServerSessionTests` | yes | |
 | TP-IOS-006 | IOS-010, IOS-035 | Sign in with Refused | Account line "Not allowed on this server", red dot; Library, Add, search and downloads say "This account isn't allowed on this server. Sign out and use another account."; cached catalog and downloaded songs untouched | Manual | no | |
 | TP-IOS-007 | IOS-010, IOS-125 | Settings > Sign out | Confirmation dialog first; after confirm: songs on the phone stay and play, server-only songs vanish, drawer account row says "Sign in", Albums switch hidden, Playlists shows "Playlists need an account" | Manual | no | HIG |
 | TP-IOS-008 | IOS-142 | Stream a non-phone song, then Sign out | Stream stops at once; phone songs still playable | `StreamingTests.testOnlyServerAudioStreams` | no | STR |

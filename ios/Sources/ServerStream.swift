@@ -12,15 +12,12 @@ enum ServerStream {
         guard var c = URLComponents(string: settings.serverURL) else { return nil }
         c.path = Endpoints.file(track.id)
         guard let url = c.url else { return nil }
-        var headers: [String: String] = [:]
-        let token = refresh
-            ? await AuthService.shared.refreshedToken()
-            : await AuthService.shared.validToken(minimumLife: tokenLife(duration: track.duration))
-        if let token {
-            headers["Authorization"] = "Bearer \(token)"
-        } else if !settings.token.isEmpty {
-            headers["X-API-Token"] = settings.token
+        if refresh {
+            _ = await AuthService.shared.refreshedToken()
+            await AuthService.shared.checkServerSession()
         }
+        let headers = await AuthService.shared.headers(for: settings.serverURL, legacyToken: settings.token,
+                                                       minimumLife: tokenLife(duration: track.duration))
         var options = extra
         if !headers.isEmpty { options["AVURLAssetHTTPHeaderFieldsKey"] = headers }
         return AVPlayerItem(asset: AVURLAsset(url: url, options: options))

@@ -190,7 +190,7 @@ Mac:
 - MAC-020 MUST: playback uses one `AVPlayer`; the dock is a bottom overlay (`safeAreaInset`) at most 720 pt wide, centred in the detail area, with the web's two-row layout, key order and states. Status: planned
 - MAC-021 MUST: media keys, Control Centre and Touch Bar-free Now Playing integrate through `MPRemoteCommandCenter` and `MPNowPlayingInfoCenter` with the Media Session mapping above (title, artist, album, artwork, elapsed, duration, rate), including seek commands. Status: planned
 - MAC-022 MUST: the global Space / Left / Right shortcuts are handled by the Playback command group so they do not fire while a text field, sheet or menu has focus (same exclusion list as PLY-090); built as a local key monitor (`MacKeys`) that ignores events while a text field or sheet has focus, with the menu items shown without key equivalents. Status: planned
-- MAC-023 MUST: audio `Authorization: Bearer` is supplied to `AVURLAsset` through `AVURLAssetHTTPHeaderFieldsOptionKey` (no token in URLs); a token refresh must not interrupt the current item. Status: planned
+- MAC-023 MUST: the audio auth headers (session cookie, IOS-018, else `Authorization: Bearer`) are supplied to `AVURLAsset` through `AVURLAssetHTTPHeaderFieldsOptionKey` (no token in URLs); a token refresh must not interrupt the current item. Status: planned
 - MAC-024 SHOULD: the queue honours the same rules in a shared, unit-tested Swift port of `queue-logic.js` (the web has node tests per rule; port the cases). Status: planned
 
 ### 3.5 Visualizer (P3, Mirrored spectrum and Ring only)

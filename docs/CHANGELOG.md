@@ -2,6 +2,10 @@
 
 What shipped, newest first. One line each; the web UI and server are live at https://electrophone.cc. Everything listed here is deployed except the sections marked "built, not deployed" (the 2026-10-14 release went out once the SSH access in [task-0027](tasks/task-0027.md) was restored; the live visualizer files match `origin/main` as of 2026-10-15). Older web and server sections still headed "built, not deployed" shipped with the later deploys, the last recorded being 2026-11-09 (`3b6310ab`). Why: [tech/decisions.md](tech/decisions.md); runbook: [tech/deploy.md](tech/deploy.md).
 
+## 2026-12-30 (built, not released)
+
+- iOS and Mac (not tested on a device; task-0129, IOS-018): the sign-in now lasts as long as the server session (30 days, sliding) instead of about a day; a refused sign-in says "Sign in again" instead of "Check the server". An expired Apple sign-in needs one more sign-in after the update.
+
 ## 2026-12-23 (built, not released)
 
 - iOS and Mac: the build number is the git commit time (`yyyyMMddHHmm`) and Settings also shows the commit hash; no manual bump (IOS-060, ADR-0008).

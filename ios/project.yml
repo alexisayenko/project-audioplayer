@@ -148,6 +148,7 @@ targets:
           - PlayRecorder.swift
           - QueueAdvance.swift
           - ServerLink.swift
+          - ServerSession.swift
           - ServerStream.swift
           - ScaledIcon.swift
           - ServiceIcons.swift

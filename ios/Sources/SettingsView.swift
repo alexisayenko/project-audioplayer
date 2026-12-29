@@ -52,7 +52,7 @@ struct SettingsView: View {
             Button("Sign out", role: .destructive) { auth.signOut(); server.cancelBackgroundWork(); server.clearForbidden() }
         } message: { Text("Songs downloaded to this iPhone stay and keep playing. Sign in again to sync your library.") }
         .task { await server.check(settings: settings) }
-        .onChange(of: auth.session?.email) { _, _ in server.clearForbidden(); Task { await server.check(settings: settings) } }
+        .onChange(of: auth.session?.idToken) { _, _ in server.clearForbidden(); Task { await server.check(settings: settings) } }
         .task(id: library.tracks.count) {
             bytes = await Task.detached(priority: .utility) { [tracks = library.tracks] in
                 tracks.reduce(Int64(0)) { $0 + Int64((try? FileManager.default.attributesOfItem(atPath: $1.fileURL.path)[.size] as? Int) ?? 0) }
@@ -135,11 +135,12 @@ struct SettingsView: View {
     }
 
     private var accountLEDColor: Color {
-        auth.expired || server.forbidden ? DS.Color.power : server.ledColor
+        auth.expired || server.forbidden || server.unauthorized ? DS.Color.power : server.ledColor
     }
 
     private func accountStatus(_ session: AuthService.Session) -> String {
         if auth.expired { return "Expired, sign in again" }
+        if server.unauthorized { return "Sign in again" }
         if server.forbidden { return "Not allowed on this server" }
         let provider = "via \(session.provider == .apple ? "Apple" : "Google")"
         switch server.reachable {
@@ -163,7 +164,7 @@ struct SettingsView: View {
                     .accessibilityElement(children: .combine)
                     Button("Sign out") { confirmSignOut = true }.buttonStyle(DSButtonStyle(kind: .danger))
                 }
-                if !auth.isSignedIn || auth.expired {
+                if !auth.isSignedIn || auth.expired || server.unauthorized {
                     VStack(spacing: DS.Space.space2) {
                         SignInWithAppleButton(.signIn) { $0.requestedScopes = [.email] } onCompletion: { auth.apple($0) }
                             .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)

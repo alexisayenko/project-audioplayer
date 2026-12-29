@@ -2,8 +2,8 @@ import AuthenticationServices
 import CryptoKit
 import SwiftUI
 
-/// Owner-only OAuth sign-in. Songs already on the phone never depend on this: it only produces
-/// the `Authorization: Bearer <ID token>` header for server calls.
+/// OAuth sign-in. Songs already on the phone never depend on this: it only produces the headers that
+/// authenticate server calls (the server session, else `Authorization: Bearer <ID token>`).
 @MainActor
 final class AuthService: NSObject, ObservableObject {
     static let shared = AuthService()
@@ -16,6 +16,12 @@ final class AuthService: NSObject, ObservableObject {
         var idToken: String
         var expiry: Date
         var refreshToken: String?
+        var server: ServerSession?
+
+        /// Nothing left to sign in with: no server session, and an ID token that ran out and cannot be refreshed.
+        func isExpired(at now: Date = Date()) -> Bool {
+            expiry <= now && !(provider == .google && refreshToken != nil) && (server.map { $0.expiry <= now } ?? true)
+        }
     }
 
     @Published private(set) var session: Session?
@@ -24,9 +30,13 @@ final class AuthService: NSObject, ObservableObject {
 
     private static let keychainKey = "session"
     private var webSession: ASWebAuthenticationSession?
+    /// Changes with every sign-in and sign-out, so a late answer for the previous account is dropped.
+    private var account = 0
+    private var opening: Task<Int?, Never>?
+    private var checkingSession = false
 
     var isSignedIn: Bool { session != nil }
-    var expired: Bool { session.map { $0.expiry <= Date() } ?? false }
+    var expired: Bool { session?.isExpired() ?? false }
 
     private override init() {
         super.init()
@@ -35,15 +45,21 @@ final class AuthService: NSObject, ObservableObject {
         }
     }
 
-    private func store(_ s: Session?) {
+    func store(_ s: Session?) {
         session = s
         if let s, let data = try? JSONEncoder().encode(s) { Keychain.write(Self.keychainKey, data) }
         else { Keychain.delete(Self.keychainKey) }
     }
 
     func signOut() {
-        store(nil)
+        changeAccount(nil)
         error = nil
+    }
+
+    private func changeAccount(_ s: Session?) {
+        account += 1
+        opening = nil
+        store(s)
     }
 
     /// A bearer token that is valid for at least `minimumLife` seconds, refreshed silently when possible.
@@ -65,6 +81,64 @@ final class AuthService: NSObject, ObservableObject {
         return await validToken()
     }
 
+    // MARK: Server session
+
+    private var serverOrigin: String? {
+        ServerSession.origin(of: UserDefaults.standard.string(forKey: "serverURL") ?? Endpoints.defaultServer)
+    }
+
+    /// The headers that authenticate a request to `base`: the server session, else an ID token, else the legacy API token.
+    func headers(for base: String, legacyToken: String, minimumLife: TimeInterval = 60) async -> [String: String] {
+        if let live = await serverSession(for: base) { return live.headers }
+        if let bearer = await validToken(minimumLife: minimumLife) { return ["Authorization": "Bearer \(bearer)"] }
+        return legacyToken.isEmpty ? [:] : ["X-API-Token": legacyToken]
+    }
+
+    /// Opened first when there is none and the provider token still allows it.
+    private func serverSession(for base: String) async -> ServerSession? {
+        guard session != nil, let origin = ServerSession.origin(of: base) else { return nil }
+        if let live = session?.server, live.isLive(for: origin) {
+            if live.needsRenewal() { Task { await checkServerSession() } }
+            return live
+        }
+        await openServerSession(origin)
+        return session?.server.flatMap { $0.isLive(for: origin) ? $0 : nil }
+    }
+
+    /// Callers that arrive while an exchange runs share its answer: the HTTP status, nil without one.
+    @discardableResult
+    private func openServerSession(_ origin: String) async -> Int? {
+        if let opening { return await opening.value }
+        let task = Task { () -> Int? in
+            let owner = account
+            guard let token = await validToken() else { return nil }
+            let answer = await ServerSession.open(origin: origin, idToken: token)
+            if owner == account, let opened = answer.session, var s = session {
+                s.server = opened
+                store(s)
+            }
+            return answer.status
+        }
+        opening = task
+        defer { opening = nil }
+        return await task.value
+    }
+
+    /// Takes the renewed cookie, or drops one the server no longer accepts.
+    func checkServerSession() async {
+        guard !checkingSession, let current = session?.server else { return }
+        checkingSession = true
+        defer { checkingSession = false }
+        let result = await current.check()
+        guard var s = session, s.server == current else { return }
+        switch result {
+        case .keep: return
+        case .renewed(let renewed): s.server = renewed
+        case .refused: s.server = nil
+        }
+        store(s)
+    }
+
     // MARK: Apple
 
     func apple(_ result: Result<ASAuthorization, Error>) {
@@ -75,8 +149,8 @@ final class AuthService: NSObject, ObservableObject {
             guard let cred = auth.credential as? ASAuthorizationAppleIDCredential,
                   let data = cred.identityToken, let jwt = String(data: data, encoding: .utf8),
                   let claims = Self.claims(jwt) else { error = "Apple returned no ID token"; return }
-            store(Session(provider: .apple, email: claims.email ?? cred.email, idToken: jwt,
-                          expiry: claims.expiry, refreshToken: nil))
+            changeAccount(Session(provider: .apple, email: claims.email ?? cred.email, idToken: jwt,
+                                  expiry: claims.expiry, refreshToken: nil))
             error = nil
             Task { await confirmAppleSession() }
         }
@@ -84,18 +158,12 @@ final class AuthService: NSObject, ObservableObject {
 
     /// The server is the judge of an Apple token: a 401 means it rejected the audience, issuer or signature, so the local session is dropped instead of pretending to be signed in.
     private func confirmAppleSession() async {
-        let base = UserDefaults.standard.string(forKey: "serverURL") ?? Endpoints.defaultServer
+        guard let origin = serverOrigin else { return }
         busy = true
         defer { busy = false }
-        do {
-            try await APIClient(baseURL: base, token: "").verify()
-        } catch APIError.http(401, _) {
-            guard session?.provider == .apple else { return }
-            signOut()
-            error = "Sign in failed: the server did not accept the Apple token"
-        } catch {
-            return
-        }
+        guard await openServerSession(origin) == 401, session?.provider == .apple else { return }
+        signOut()
+        error = "Sign in failed: the server did not accept the Apple token"
     }
 
     // MARK: Google (authorization code + PKCE, no SDK)
@@ -136,6 +204,7 @@ final class AuthService: NSObject, ObservableObject {
             try await exchangeGoogle(["grant_type": "authorization_code", "code": code, "code_verifier": verifier,
                                       "client_id": googleClientID, "redirect_uri": googleRedirect])
             error = nil
+            if let serverOrigin { await openServerSession(serverOrigin) }
         } catch let e as ASWebAuthenticationSessionError where e.code == .canceledLogin {
             error = nil
         } catch {
@@ -167,8 +236,10 @@ final class AuthService: NSObject, ObservableObject {
               let jwt = obj["id_token"] as? String, let claims = Self.claims(jwt) else {
             throw NSError(domain: "AuthService", code: 1, userInfo: [NSLocalizedDescriptionKey: "Google sign-in was rejected"])
         }
-        store(Session(provider: .google, email: claims.email, idToken: jwt, expiry: claims.expiry,
-                      refreshToken: (obj["refresh_token"] as? String) ?? keepRefresh))
+        let next = Session(provider: .google, email: claims.email, idToken: jwt, expiry: claims.expiry,
+                           refreshToken: (obj["refresh_token"] as? String) ?? keepRefresh,
+                           server: keepRefresh == nil ? nil : session?.server)
+        if keepRefresh == nil { changeAccount(next) } else { store(next) }
     }
 
     // MARK: Helpers

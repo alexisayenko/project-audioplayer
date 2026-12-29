@@ -18,10 +18,9 @@ struct MacAPI {
         guard let url = c.url else { throw APIError.badURL }
         var req = URLRequest(url: url)
         req.httpMethod = method
-        if let bearer = await AuthService.shared.validToken() {
-            req.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
-        } else if !token.isEmpty {
-            req.setValue(token, forHTTPHeaderField: "X-API-Token")
+        req.httpShouldHandleCookies = false
+        for (name, value) in await AuthService.shared.headers(for: baseURL, legacyToken: token) {
+            req.setValue(value, forHTTPHeaderField: name)
         }
         if let body {
             req.httpBody = body

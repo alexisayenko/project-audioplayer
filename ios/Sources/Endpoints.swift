@@ -6,6 +6,8 @@ enum Endpoints {
     static let googleAuth = secure("accounts.google.com", "o", "oauth2", "v2", "auth")
     static let googleToken = secure("oauth2.googleapis.com", "token")
 
+    static let authSession = path("auth", "session")
+    static let authMe = path("auth", "me")
     static let tags = path("tags")
     static let catalog = path("catalog")
     static let search = path("search")

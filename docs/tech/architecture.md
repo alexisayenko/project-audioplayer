@@ -4,7 +4,7 @@ Status: Accepted · 2026-10-12
 
 ```text
 browser (web UI)  --same origin, session cookie or X-API-Token-->  server (FastAPI + yt-dlp)  -->  YouTube
-iPhone (SwiftUI)  --http, Bearer ID token or X-API-Token-->  same server
+iPhone (SwiftUI)  --http, session cookie, Bearer ID token or X-API-Token-->  same server
 Android (Compose) --https, Bearer Google ID token-->  same server
   audio/<id>.m4a  <-- /files/<id> --  <music_root>/users/<uid>/<id>.m4a   (per user, ADR-0012)
   users/<uid>/{profile,library}.json + covers  <-- local clones of data-storage / data-storage-lfs (ADR-0005, ADR-0012)
@@ -249,8 +249,9 @@ Builds expire after 90 days; re-upload.
 ## OAuth sign-in and per-user storage
 
 See ADR-0006 (verification) and ADR-0012 (open signup). The iOS app signs in with Apple (`SignInWithAppleButton`) or
-Google (`ASWebAuthenticationSession`, code + PKCE) from Settings and sends
-the ID token as `Authorization: Bearer`. `server/app/oauth.py` verifies it
+Google (`ASWebAuthenticationSession`, code + PKCE) from Settings, exchanges
+the ID token at `POST /auth/session` for the session cookie (IOS-018) and sends
+that; `Authorization: Bearer` is the fallback. `server/app/oauth.py` verifies the token
 (tries Google, then Apple: JWKS signature, `iss`, `aud`, `exp`, verified email) and admits any user;
 the first sign-in creates the profile (`SIGNUP_OPEN=0` closes that).
 

@@ -117,9 +117,9 @@ final class PlayQueue {
         NotificationCenter.default.publisher(for: AppLifecycle.didBecomeActive)
             .sink { [weak self] _ in Task { @MainActor in self?.flush() } }
             .store(in: &cancellables)
-        AuthService.shared.$session.dropFirst()
-            .sink { [weak self] session in
-                guard session != nil else { return }
+        AuthService.shared.$session.map { $0?.idToken }.removeDuplicates().dropFirst()
+            .sink { [weak self] idToken in
+                guard idToken != nil else { return }
                 Task { @MainActor in self?.flush(force: true) }
             }
             .store(in: &cancellables)

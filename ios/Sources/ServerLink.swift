@@ -184,7 +184,7 @@ final class ServerLink: ObservableObject {
             setStatus(forbidden: true, unauthorized: false, message: APIError.forbiddenMessage)
         case APIError.http(401, _):
             setReachable(true)
-            setStatus(forbidden: false, unauthorized: true, message: "The server didn't accept your sign-in (401). Sign out and sign in again.")
+            setStatus(forbidden: false, unauthorized: true, message: "Sign in again in Settings.")
         case APIError.http(let code, let detail):
             setReachable(true)
             setStatus(forbidden: false, unauthorized: false,
@@ -295,11 +295,12 @@ final class ServerLink: ObservableObject {
     private enum FetchOutcome {
         case done
         case busy
-        case failed(mobileDataMessage: String?)
+        case failed(reason: String?)
     }
 
     private struct CopyFailure: Error {
-        let mobileDataMessage: String?
+        /// Set when every further download would fail the same way: mobile data is off, or the sign-in was refused.
+        let reason: String?
     }
 
     private func fetch(_ track: Track, settings: Settings, into library: LibraryStore, quiet: Bool) async -> FetchOutcome {
@@ -308,7 +309,7 @@ final class ServerLink: ObservableObject {
         guard reachable != false else {
             setFailed(track.id)
             if !quiet { notice = "Can't reach the server. Check the connection and try again." }
-            return .failed(mobileDataMessage: nil)
+            return .failed(reason: nil)
         }
         let gen = begin(track)
         defer { end(track.id, generation: gen) }
@@ -319,8 +320,8 @@ final class ServerLink: ObservableObject {
             return .done
         case .failure(let f):
             setFailed(track.id)
-            if !quiet { notice = f.mobileDataMessage ?? "Couldn't download \"\(track.title)\". Check the server and try again." }
-            return .failed(mobileDataMessage: f.mobileDataMessage)
+            if !quiet { notice = f.reason ?? "Couldn't download \"\(track.title)\". Check the server and try again." }
+            return .failed(reason: f.reason)
         }
     }
 
@@ -410,7 +411,7 @@ final class ServerLink: ObservableObject {
         let api = APIClient(baseURL: settings.serverURL, token: settings.token)
         guard await serverJobDone(track, api: api, generation: gen, share: 0.8) else { return }
         if case .failure(let f) = await copy(track, settings: settings, from: 0.8, span: 0.2) {
-            fail(track, f.mobileDataMessage ?? "Saved on the server, but not copied to this iPhone. Fetch the link again to download it.")
+            fail(track, f.reason ?? "Saved on the server, but not copied to this iPhone. Fetch the link again to download it.")
             return
         }
         add(track, to: library)
@@ -430,7 +431,11 @@ final class ServerLink: ObservableObject {
             return .success(())
         } catch {
             let text = error.localizedDescription
-            return .failure(CopyFailure(mobileDataMessage: text.hasPrefix("Mobile data") ? text : nil))
+            if case APIError.http(401, _) = error {
+                record(error)
+                return .failure(CopyFailure(reason: text))
+            }
+            return .failure(CopyFailure(reason: text.hasPrefix("Mobile data") ? text : nil))
         }
     }
 
@@ -508,12 +513,12 @@ final class ServerLink: ObservableObject {
                 bulkStreak = []
             case .busy:
                 bulk.total -= 1
-            case .failed(let mobileDataMessage):
+            case .failed(let reason):
                 bulk.failed += 1
                 bulkStreak.insert(track.id)
                 if bulk.stopReason == nil {
-                    if let mobileDataMessage {
-                        bulk.stopReason = mobileDataMessage
+                    if let reason {
+                        bulk.stopReason = reason
                     } else if bulkStreak.count >= Self.bulkMaxStreak {
                         bulk.stopReason = "stopped after repeated errors"
                     }

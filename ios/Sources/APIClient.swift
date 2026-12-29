@@ -17,7 +17,7 @@ enum APIError: LocalizedError {
         case .forbidden: return Self.forbiddenMessage
         case .refused(_, let detail): return detail
         case .http(let code, let detail):
-            if code == 401 { return "Not signed in. Sign in in Settings" }
+            if code == 401 { return "Sign in again in Settings" }
             return detail.isEmpty ? "Server error \(code)" : detail
         }
     }
@@ -36,10 +36,9 @@ struct APIClient {
         guard let url = comps.url else { throw APIError.badURL }
         var req = URLRequest(url: url)
         req.httpMethod = method
-        if let bearer = await AuthService.shared.validToken() {
-            req.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
-        } else if !token.isEmpty {
-            req.setValue(token, forHTTPHeaderField: "X-API-Token")
+        req.httpShouldHandleCookies = false
+        for (name, value) in await AuthService.shared.headers(for: baseURL, legacyToken: token) {
+            req.setValue(value, forHTTPHeaderField: name)
         }
         if let body {
             req.httpBody = body
@@ -54,6 +53,10 @@ struct APIClient {
         guard let http = response as? HTTPURLResponse else { return }
         guard (200..<300).contains(http.statusCode) else {
             var detail = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            if http.statusCode == 401 {
+                Task { await AuthService.shared.checkServerSession() }
+                throw APIError.http(401, detail)
+            }
             if let data, let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
                 if http.statusCode == 403, let code = obj["error"] as? String, APIError.forbiddenCodes.contains(code) { throw APIError.forbidden }
                 if let code = obj["error"] as? String, let d = obj["detail"] as? String { throw APIError.refused(code, d) }
