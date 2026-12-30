@@ -5,6 +5,7 @@ What shipped, newest first. One line each; the web UI and server are live at htt
 ## 2026-12-30 (built, not released)
 
 - iOS and Mac (not tested on a device; task-0129, IOS-018): the sign-in now lasts as long as the server session (30 days, sliding) instead of about a day; a refused sign-in says "Sign in again" instead of "Check the server". An expired Apple sign-in needs one more sign-in after the update.
+- iOS: TestFlight build 202612292300 uploaded 2026-12-30 (archive from `e2ede702`; `xcodebuild -exportArchive` with `destination=upload` and `testFlightInternalTestingOnly`, signed-in Xcode account; VALID in App Store Connect, internal group "Alex" only).
 
 ## 2026-12-23 (built, not released)
 
